@@ -1,6 +1,6 @@
 import { P, TLS, type Packet } from './packets';
 
-export type NodeKind = 'laptop' | 'phone' | 'tv' | 'router' | 'isp' | 'cloud' | 'server' | 'dns';
+export type NodeKind = 'laptop' | 'phone' | 'tv' | 'router' | 'isp' | 'cloud' | 'server' | 'dns' | 'ap' | 'mail' | 'vpn' | 'core';
 
 export interface SceneNode {
   id: string;
@@ -20,10 +20,17 @@ export interface Step {
   /** Seconds since capture start, for the packet list. */
   time: number;
   lesson?: string;
+  /** Fraction of the path at which the packet is lost (shown with a red cross). */
+  drop?: number;
+  /** Where this capture was taken, if not the laptop's link. */
+  capture?: string;
 }
+
+export type Category = 'Everyday' | 'Transport' | 'Network' | 'Security' | 'Routing';
 
 export interface Scenario {
   id: string;
+  category: Category;
   title: string;
   tagline: string;
   protocols: string[];
@@ -75,6 +82,7 @@ function webScenario(): Scenario {
 
   return {
     id: 'web',
+    category: 'Everyday',
     title: 'Load a web page',
     tagline: 'ARP, DNS, the TCP handshake, TLS 1.3 and encrypted HTTP, packet by packet.',
     protocols: ['Ethernet', 'ARP', 'IPv4', 'UDP', 'DNS', 'TCP', 'TLS'],
@@ -186,6 +194,7 @@ function dhcpScenario(): Scenario {
   const fromRouter = [['router', 'laptop'], ['router', 'phone'], ['router', 'tv']];
   return {
     id: 'dhcp',
+    category: 'Everyday',
     title: 'Join a network',
     tagline: 'DHCP Discover, Offer, Request and Acknowledge: how a device gets its address.',
     protocols: ['Ethernet', 'IPv4', 'UDP', 'DHCP'],
@@ -243,6 +252,7 @@ function traceScenario(): Scenario {
   const full = ['laptop', 'router', 'isp', 'internet', 'dns'];
   return {
     id: 'traceroute',
+    category: 'Network',
     title: 'Ping and traceroute',
     tagline: 'ICMP echo, and how TTL expiry reveals every router on the path.',
     protocols: ['IPv4', 'ICMP'],
@@ -333,5 +343,7 @@ function traceScenario(): Scenario {
   };
 }
 
-export const SCENARIOS: Scenario[] = [webScenario(), dhcpScenario(), traceScenario()];
+import { MORE_SCENARIOS } from './scenarios2';
+
+export const SCENARIOS: Scenario[] = [webScenario(), dhcpScenario(), traceScenario(), ...MORE_SCENARIOS];
 export const scenarioById = (id: string) => SCENARIOS.find((s) => s.id === id);

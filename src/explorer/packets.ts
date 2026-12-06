@@ -1,7 +1,9 @@
 // Builds real, byte-accurate packets and records which bytes belong to which field,
 // so the inspector can link the decoded tree to the hex dump.
 
-export type Proto = 'eth' | 'arp' | 'ipv4' | 'icmp' | 'udp' | 'tcp' | 'dns' | 'dhcp' | 'tls' | 'data';
+export type Proto =
+  | 'eth' | 'arp' | 'ipv4' | 'ipv6' | 'icmp' | 'icmpv6' | 'udp' | 'tcp' | 'dns' | 'dhcp' | 'tls'
+  | 'quic' | 'bgp' | 'ospf' | 'ssh' | 'smtp' | 'wifi' | 'llc' | 'eapol' | 'wg' | 'data';
 
 export interface Field {
   name: string;
@@ -96,11 +98,11 @@ export class Seg {
   }
 }
 
-function shift(fields: Field[], by: number): Field[] {
+export function shift(fields: Field[], by: number): Field[] {
   return fields.map((f) => ({ ...f, start: f.start + by, children: f.children ? shift(f.children, by) : undefined }));
 }
 
-function assemble(segs: Seg[], meta: { label: string; info: string; src: string; dst: string }): Packet {
+export function assemble(segs: Seg[], meta: { label: string; info: string; src: string; dst: string }): Packet {
   const layers: Layer[] = [];
   const bytes: number[] = [];
   for (const s of segs) {
@@ -115,9 +117,10 @@ function assemble(segs: Seg[], meta: { label: string; info: string; src: string;
 const ETHERTYPE: Record<string, [number, string]> = {
   ipv4: [0x0800, 'IPv4'],
   arp: [0x0806, 'ARP'],
+  ipv6: [0x86dd, 'IPv6'],
 };
 
-function ethernet(src: string, dst: string, type: 'ipv4' | 'arp'): Seg {
+export function ethernet(src: string, dst: string, type: 'ipv4' | 'arp' | 'ipv6'): Seg {
   const [code, name] = ETHERTYPE[type];
   const s = new Seg('eth', 'Ethernet II', `${src} → ${dst}`);
   s.raw(macBytes(dst), 'Destination', dst === 'ff:ff:ff:ff:ff:ff' ? `${dst} (broadcast)` : dst, 'The next device on this link. Rewritten at every router hop.');
@@ -132,11 +135,12 @@ export interface IpOpts {
   ttl?: number;
   id?: number;
   df?: boolean;
-  proto: 'icmp' | 'udp' | 'tcp';
+  proto: 'icmp' | 'udp' | 'tcp' | 'ospf';
+  dscp?: number;
 }
-const IPPROTO = { icmp: [1, 'ICMP'], tcp: [6, 'TCP'], udp: [17, 'UDP'] } as const;
+const IPPROTO = { icmp: [1, 'ICMP'], tcp: [6, 'TCP'], udp: [17, 'UDP'], ospf: [89, 'OSPF'] } as const;
 
-function ipv4(o: IpOpts, payloadLen: number): Seg {
+export function ipv4(o: IpOpts, payloadLen: number): Seg {
   const ttl = o.ttl ?? 64;
   const id = o.id ?? 0x1c46;
   const [pnum, pname] = IPPROTO[o.proto];
@@ -146,7 +150,8 @@ function ipv4(o: IpOpts, payloadLen: number): Seg {
     { name: 'Version', value: '4' },
     { name: 'Header length', value: '20 bytes (5 × 32-bit words)' },
   ]);
-  s.u8(0, 'DSCP / ECN', '0x00 (best effort)', 'Quality-of-service marking and congestion notification.');
+  const tos = (o.dscp ?? 0) << 2;
+  s.u8(tos, 'DSCP / ECN', o.dscp ? `0x${tos.toString(16)} (DSCP ${o.dscp}, CS6 network control)` : '0x00 (best effort)', 'Quality-of-service marking and congestion notification.');
   s.u16(total, 'Total length', `${total} bytes`, 'IP header plus everything inside it.');
   s.u16(id, 'Identification', hex4(id), 'Groups fragments of one datagram.');
   const flags = o.df === false ? 0 : 0x4000;
@@ -167,11 +172,11 @@ function ipv4(o: IpOpts, payloadLen: number): Seg {
   return s;
 }
 
-function pseudoHeader(src: string, dst: string, proto: number, len: number) {
+export function pseudoHeader(src: string, dst: string, proto: number, len: number) {
   return [...ipBytes(src), ...ipBytes(dst), 0, proto, (len >> 8) & 255, len & 255];
 }
 
-function udp(sport: number, dport: number, payload: number[], ip: { src: string; dst: string }, names: [string, string] = ['', '']): Seg {
+export function udp(sport: number, dport: number, payload: number[], ip: { src: string; dst: string }, names: [string, string] = ['', '']): Seg {
   const len = 8 + payload.length;
   const s = new Seg('udp', 'User Datagram Protocol', `${sport} → ${dport}`);
   s.u16(sport, 'Source port', names[0] ? `${sport} (${names[0]})` : String(sport));
@@ -196,10 +201,16 @@ export interface TcpOpts {
   flags: TcpFlag[];
   window?: number;
   mss?: number; // adds MSS + SACK-permitted + window-scale options (SYN segments)
+  sack?: [number, number]; // one SACK block (left edge, right edge)
 }
 
-function tcp(o: TcpOpts, payload: number[], ip: { src: string; dst: string }, portNames: [string, string] = ['', '']): Seg {
-  const opts: number[] = o.mss ? [2, 4, (o.mss >> 8) & 255, o.mss & 255, 1, 3, 3, 7, 4, 2, 0, 0] : [];
+export function tcp(o: TcpOpts, payload: number[], ip: { src: string; dst: string }, portNames: [string, string] = ['', '']): Seg {
+  const be32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const opts: number[] = o.mss
+    ? [2, 4, (o.mss >> 8) & 255, o.mss & 255, 1, 3, 3, 7, 4, 2, 0, 0]
+    : o.sack
+      ? [1, 1, 5, 10, ...be32(o.sack[0]), ...be32(o.sack[1])]
+      : [];
   const hlen = 20 + opts.length;
   const flagNames = (['SYN', 'FIN', 'RST', 'PSH', 'ACK'] as TcpFlag[]).filter((f) => o.flags.includes(f));
   const s = new Seg('tcp', 'Transmission Control Protocol', `${o.sport} → ${o.dport} [${flagNames.join(', ')}]`);
@@ -217,7 +228,8 @@ function tcp(o: TcpOpts, payload: number[], ip: { src: string; dst: string }, po
   const ck = s.u16(0, 'Checksum', '');
   s.u16(0, 'Urgent pointer', '0');
   if (opts.length) {
-    s.raw(opts, 'Options', `MSS ${o.mss}, SACK permitted, window scale ×128`, 'Negotiated only in SYN segments.');
+    if (o.mss) s.raw(opts, 'Options', `MSS ${o.mss}, SACK permitted, window scale ×128`, 'Negotiated only in SYN segments.');
+    else if (o.sack) s.raw(opts, 'Options', `NOP, NOP, SACK ${o.sack[0]}-${o.sack[1]}`, 'Selective ACK: "I also have these bytes", so the sender only resends the gap.');
   }
   const len = s.bytes.length + payload.length;
   const sum = checksum([...pseudoHeader(ip.src, ip.dst, 6, len), ...s.bytes, ...payload]);
@@ -354,7 +366,7 @@ function dhcp(kind: keyof typeof DHCP_TYPES, o: { xid: number; clientMac: string
 
 /* ---------- TLS (structurally real TLS 1.3 records, abbreviated extensions) ---------- */
 
-function pseudoRandom(seed: number, n: number): number[] {
+export function pseudoRandom(seed: number, n: number): number[] {
   const out: number[] = [];
   let x = seed >>> 0 || 1;
   for (let i = 0; i < n; i++) {
@@ -527,6 +539,7 @@ export const P = {
   },
 };
 
+export { hex4 };
 export const TLS = { clientHello: tlsClientHello, serverHello: tlsServerHello, appData: tlsAppData };
 
 export function toHex(n: number) {
