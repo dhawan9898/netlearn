@@ -16,11 +16,11 @@ function stpScenario(): Scenario {
   const C = { name: 'PC C', mac: '3c:22:fb:0c:00:0c', ip: '10.10.0.13' };
   const nodes: SceneNode[] = [
     { id: 'sw1', label: 'SW1 · root bridge', sub: 'priority 4096', kind: 'switch', x: 500, y: 70 },
-    { id: 'sw2', label: 'SW2', sub: 'priority 32768', kind: 'switch', x: 300, y: 220 },
-    { id: 'sw3', label: 'SW3', sub: 'priority 32768', kind: 'switch', x: 700, y: 220 },
-    { id: 'a', label: 'PC A', sub: 'VLAN 10 · 10.10.0.11', kind: 'laptop', x: 150, y: 330 },
-    { id: 'b', label: 'PC B', sub: 'VLAN 20 · 10.20.0.12', kind: 'laptop', x: 400, y: 340 },
-    { id: 'c', label: 'PC C', sub: 'VLAN 10 · 10.10.0.13', kind: 'laptop', x: 850, y: 330 },
+    { id: 'sw2', label: 'SW2', sub: 'priority 32768', kind: 'switch', x: 300, y: 195 },
+    { id: 'sw3', label: 'SW3', sub: 'priority 32768', kind: 'switch', x: 700, y: 195 },
+    { id: 'a', label: 'PC A', sub: 'VLAN 10 · 10.10.0.11', kind: 'laptop', x: 150, y: 300 },
+    { id: 'b', label: 'PC B', sub: 'VLAN 20 · 10.20.0.12', kind: 'laptop', x: 420, y: 305 },
+    { id: 'c', label: 'PC C', sub: 'VLAN 10 · 10.10.0.13', kind: 'laptop', x: 850, y: 300 },
   ];
   const links: [string, string][] = [['sw1', 'sw2'], ['sw1', 'sw3'], ['sw2', 'sw3'], ['sw2', 'a'], ['sw2', 'b'], ['sw3', 'c']];
   const arpReq = P.arpRequest(A, C.ip);
@@ -250,6 +250,7 @@ function ipsecScenario(): Scenario {
         paths: ab,
         packet: ikePacket(aOut, toB, 'init-req'),
         time: 0,
+        lesson: 'encapsulation',
       },
       {
         title: 'IKE_SA_INIT response',
@@ -257,6 +258,7 @@ function ipsecScenario(): Scenario {
         paths: ba,
         packet: ikePacket(bOut, toA, 'init-resp', 52),
         time: 0.0213,
+        lesson: 'encapsulation',
       },
       {
         title: 'IKE_AUTH request',
@@ -264,6 +266,7 @@ function ipsecScenario(): Scenario {
         paths: ab,
         packet: ikePacket(aOut, toB, 'auth-req'),
         time: 0.0221,
+        lesson: 'encapsulation',
       },
       {
         title: 'IKE_AUTH response',
@@ -271,6 +274,7 @@ function ipsecScenario(): Scenario {
         paths: ba,
         packet: ikePacket(bOut, toA, 'auth-resp', 52),
         time: 0.0447,
+        lesson: 'encapsulation',
       },
       {
         title: 'A private packet on the branch LAN',
@@ -286,6 +290,7 @@ function ipsecScenario(): Scenario {
         paths: ab,
         packet: espPacket(aOut, toB, { spi: 0xc1a0b7e2, seq: 1, inner: ping }),
         time: 1.5001,
+        lesson: 'encapsulation',
       },
       {
         title: 'Decrypted at HQ',
@@ -301,6 +306,7 @@ function ipsecScenario(): Scenario {
         paths: ba,
         packet: espPacket(bOut, toA, { spi: 0x7d3e9a41, seq: 1, inner: reply, ttl: 52 }),
         time: 1.5215,
+        lesson: 'encapsulation',
       },
     ],
   };
@@ -454,6 +460,7 @@ function wpa3Scenario(): Scenario {
         paths: from,
         packet: f('beacon', 2301, true),
         time: 0,
+        lesson: 'ethernet',
       },
       {
         title: 'SAE Commit from the phone',
@@ -461,6 +468,7 @@ function wpa3Scenario(): Scenario {
         paths: to,
         packet: f('commit', 1, false),
         time: 0.204,
+        lesson: 'ethernet',
       },
       {
         title: 'SAE Commit from the AP',
@@ -468,6 +476,7 @@ function wpa3Scenario(): Scenario {
         paths: from,
         packet: f('commit', 2302, true),
         time: 0.2112,
+        lesson: 'ethernet',
       },
       {
         title: 'SAE Confirm from the phone',
@@ -475,6 +484,7 @@ function wpa3Scenario(): Scenario {
         paths: to,
         packet: f('confirm', 2, false),
         time: 0.2125,
+        lesson: 'ethernet',
       },
       {
         title: 'SAE Confirm from the AP',
@@ -482,6 +492,7 @@ function wpa3Scenario(): Scenario {
         paths: from,
         packet: f('confirm', 2303, true),
         time: 0.2131,
+        lesson: 'ethernet',
       },
       {
         title: 'Association request',
@@ -489,6 +500,7 @@ function wpa3Scenario(): Scenario {
         paths: to,
         packet: f('assoc-req', 3, false),
         time: 0.2144,
+        lesson: 'ethernet',
       },
       {
         title: 'Association response',
@@ -496,6 +508,7 @@ function wpa3Scenario(): Scenario {
         paths: from,
         packet: f('assoc-resp', 2304, true),
         time: 0.2151,
+        lesson: 'ethernet',
       },
       {
         title: 'Encrypted data frame',
@@ -503,6 +516,7 @@ function wpa3Scenario(): Scenario {
         paths: to,
         packet: f('data', 7, false, 1),
         time: 0.2402,
+        lesson: 'ethernet',
       },
     ],
   };
