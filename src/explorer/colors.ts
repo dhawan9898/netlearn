@@ -1,4 +1,5 @@
 import type { Proto } from './packets';
+import './advanced/protocols.css';
 
 export const LABEL_PROTO: Record<string, Proto> = {
   Ethernet: 'eth',
@@ -21,6 +22,10 @@ export const LABEL_PROTO: Record<string, Proto> = {
   '802.11': 'wifi',
   EAPOL: 'eapol',
   WireGuard: 'wg',
+  STP: 'stp',
+  IKEv2: 'ike',
+  ESP: 'esp',
+  DoH: 'tls',
 };
 
 /** CSS variable for a protocol's colour (index.css and protocols.css). Accepts a Proto or a display label. */

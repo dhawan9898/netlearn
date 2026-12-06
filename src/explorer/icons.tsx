@@ -57,6 +57,14 @@ export function NodeIcon({ kind }: { kind: NodeKind }) {
           <circle cx={9} cy={13.5} r={1.6} className="ic-led" />
         </g>
       );
+    case 'switch':
+      return (
+        <g>
+          <rect x={-22} y={-9} width={44} height={18} rx={3} />
+          <path d="M-14 -3 h8 M-14 3 h8 M6 -3 h8 M6 3 h8" className="ic-thin" />
+          <path d="M-3 -4 l3 -3 3 3 M-3 4 l3 3 3 -3" className="ic-thin" />
+        </g>
+      );
     case 'dns':
       return (
         <g>

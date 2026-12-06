@@ -3,7 +3,8 @@
 
 export type Proto =
   | 'eth' | 'arp' | 'ipv4' | 'ipv6' | 'icmp' | 'icmpv6' | 'udp' | 'tcp' | 'dns' | 'dhcp' | 'tls'
-  | 'quic' | 'http2' | 'bgp' | 'ospf' | 'ssh' | 'smtp' | 'wifi' | 'llc' | 'eapol' | 'wg' | 'data';
+  | 'quic' | 'http2' | 'bgp' | 'ospf' | 'ssh' | 'smtp' | 'wifi' | 'llc' | 'eapol' | 'wg' | 'data'
+  | 'stp' | 'vlan' | 'ike' | 'esp';
 
 export interface Field {
   name: string;
