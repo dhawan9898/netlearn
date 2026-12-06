@@ -49,10 +49,11 @@ export function Layout() {
           {open ? '✕' : '☰'}
         </button>
         <Link to="/" className="brand">
-          <span className="brand-mark" aria-hidden="true">⟁</span> NetLearn
+          <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" /><g><line x1="16" y1="9" x2="9" y2="22" /><line x1="16" y1="9" x2="23" y2="22" /><line x1="9" y1="22" x2="23" y2="22" /><circle cx="16" cy="9" r="3" /><circle cx="9" cy="22" r="3" /><circle cx="23" cy="22" r="3" /></g></svg> NetLearn
         </Link>
         <nav className="top-nav" aria-label="Primary">
           <NavLink to="/" end>Home</NavLink>
+          <NavLink to="/explore">Explorer</NavLink>
           <NavLink to="/labs">Labs</NavLink>
         </nav>
         <button className="icon-btn" onClick={toggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} title="Toggle theme">
@@ -100,8 +101,11 @@ export function Layout() {
               <p className="muted small pad">No lessons match "{filter}".</p>
             )}
             <div className="nav-module">
-              <div className="nav-module-title"><span>Labs</span></div>
-              <ul><li><NavLink to="/labs" className="nav-lesson"><span className="check" aria-hidden="true">⚗</span><span>All interactive labs</span></NavLink></li></ul>
+              <div className="nav-module-title"><span>Hands-on</span></div>
+              <ul>
+                <li><NavLink to="/explore" className="nav-lesson"><span className="check icon" aria-hidden="true">▶</span><span>Protocol explorer</span></NavLink></li>
+                <li><NavLink to="/labs" className="nav-lesson"><span className="check icon" aria-hidden="true">⚗</span><span>Interactive labs</span></NavLink></li>
+              </ul>
             </div>
           </nav>
         </aside>

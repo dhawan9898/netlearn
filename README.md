@@ -5,6 +5,8 @@ It runs entirely in the browser: no backend, no account. Progress and quiz score
 
 ## What's inside
 
+**Protocol explorer**: three animated scenarios (load a web page, join a network with DHCP, ping and traceroute). Packets travel across a live network map. Every packet is built byte by byte (Ethernet, ARP, IPv4, UDP, TCP, DNS, ICMP, DHCP, TLS 1.3 Client/Server Hello) with correct checksums. You can open it in a Wireshark-style inspector with a layer tree and a hex dump that highlight each other. The generated packets were checked against Scapy's decoder.
+
 **20 lessons in 7 modules**, each with a quiz that explains every answer:
 
 | Module | Lessons |
@@ -47,6 +49,7 @@ The build uses relative asset paths and hash routing, so `dist/` can be hosted a
 
 ```
 src/
+  explorer/    packet encoder, scenarios, animated scene and inspector
   content/     lessons, one file per module (plain TSX)
   labs/        interactive labs
   components/  layout, quiz, header diagrams, sequence diagrams

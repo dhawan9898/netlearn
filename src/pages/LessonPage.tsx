@@ -4,6 +4,23 @@ import { Quiz } from '../components/Quiz';
 import { setCompleted, useProgress } from '../lib/progress';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { NotFound } from './NotFound';
+import { Explorer } from '../explorer/Explorer';
+
+// Lessons that have a matching animated scenario: [scenario id, starting packet index].
+const WATCH: Record<string, [string, number]> = {
+  encapsulation: ['web', 4],
+  ethernet: ['web', 0],
+  arp: ['web', 0],
+  ipv4: ['web', 2],
+  'nat-icmp': ['traceroute', 2],
+  'ports-udp': ['web', 2],
+  tcp: ['web', 4],
+  'tcp-control': ['web', 10],
+  dhcp: ['dhcp', 0],
+  dns: ['web', 2],
+  'http-tls': ['web', 7],
+  'type-a-url': ['web', 0],
+};
 
 export function LessonPage() {
   const { lessonId = '' } = useParams();
@@ -28,6 +45,13 @@ export function LessonPage() {
         <h1>{lesson.title}</h1>
         <p className="lead">{lesson.summary}</p>
       </header>
+
+      {WATCH[lesson.id] && (
+        <section className="watch" aria-label="Watch it happen">
+          <div className="watch-head"><span className="lab-kicker">Watch it happen</span><span className="muted small">Real packets, decoded byte by byte</span></div>
+          <Explorer key={lesson.id} scenarioId={WATCH[lesson.id][0]} startAt={WATCH[lesson.id][1]} variant="embed" />
+        </section>
+      )}
 
       <div className="prose">
         <Body />
