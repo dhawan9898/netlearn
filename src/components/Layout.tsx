@@ -35,6 +35,19 @@ export function Layout() {
   }, [location.pathname]);
 
   useEffect(() => {
+    // Liquid-glass sheen: glass surfaces light up where the pointer is.
+    const onMove = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement | null)?.closest?.('.glass-hover') as HTMLElement | null;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      el.style.setProperty('--my', `${e.clientY - r.top}px`);
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
     window.addEventListener('keydown', onKey);
@@ -43,6 +56,11 @@ export function Layout() {
 
   return (
     <div className="app">
+      <div className="backdrop" aria-hidden="true">
+        <span className="blob b1" />
+        <span className="blob b2" />
+        <span className="blob b3" />
+      </div>
       <a href="#main" className="skip-link">Skip to content</a>
       <header className="topbar">
         <button className="icon-btn menu-btn" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="sidebar" onClick={() => setOpen((o) => !o)}>
@@ -111,7 +129,9 @@ export function Layout() {
         </aside>
         {open && <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
         <main id="main" tabIndex={-1} className="main">
-          <Outlet />
+          <div className="route" key={location.pathname}>
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

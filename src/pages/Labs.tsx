@@ -11,7 +11,7 @@ export function LabsIndex() {
       <p className="lead">Hands-on tools to build intuition. Each one also appears inside the lesson it belongs to.</p>
       <div className="lab-grid">
         {LABS.map((lab) => (
-          <Link key={lab.id} to={`/labs/${lab.id}`} className="card lab-card">
+          <Link key={lab.id} to={`/labs/${lab.id}`} className="card lab-card glass-hover">
             <h2 className="h3">{lab.title}</h2>
             <p className="muted">{lab.blurb}</p>
           </Link>

@@ -21,7 +21,7 @@ export function ScenarioCards() {
   return (
     <div className="scenario-grid">
       {SCENARIOS.map((s) => (
-        <Link key={s.id} to={`/explore/${s.id}`} className="scenario-card">
+        <Link key={s.id} to={`/explore/${s.id}`} className="scenario-card glass-hover">
           <div className="scenario-count">{s.steps.length} packets</div>
           <h3>{s.title}</h3>
           <p>{s.tagline}</p>

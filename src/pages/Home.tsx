@@ -82,7 +82,7 @@ export function Home() {
           {MODULES.map((m, mi) => {
             const mDone = m.lessons.filter((l) => progress.completed[l.id]).length;
             return (
-              <li key={m.id} className="card module-card">
+              <li key={m.id} className="card module-card glass-hover">
                 <div className="row between">
                   <span className="module-num">{String(mi + 1).padStart(2, '0')}</span>
                   <span className="layer-pill">{m.layer}</span>
@@ -113,7 +113,7 @@ export function Home() {
         </div>
         <div className="lab-grid">
           {LABS.map((lab) => (
-            <Link key={lab.id} to={`/labs/${lab.id}`} className="card lab-card">
+            <Link key={lab.id} to={`/labs/${lab.id}`} className="card lab-card glass-hover">
               <h3>{lab.title}</h3>
               <p className="muted">{lab.blurb}</p>
               <span className="card-cta">Open lab →</span>

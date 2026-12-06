@@ -68,18 +68,18 @@ export function LessonPage() {
 
       <nav className="pager" aria-label="Lesson navigation">
         {prev ? (
-          <Link to={`/learn/${prev.id}`} className="pager-link">
+          <Link to={`/learn/${prev.id}`} className="glass-hover pager-link">
             <span className="small muted">← Previous</span>
             <span>{prev.title}</span>
           </Link>
         ) : <span />}
         {next ? (
-          <Link to={`/learn/${next.id}`} className="pager-link right" onClick={() => !done && setCompleted(lesson.id, true)}>
+          <Link to={`/learn/${next.id}`} className="glass-hover pager-link right" onClick={() => !done && setCompleted(lesson.id, true)}>
             <span className="small muted">Next →</span>
             <span>{next.title}</span>
           </Link>
         ) : (
-          <Link to="/labs" className="pager-link right">
+          <Link to="/labs" className="glass-hover pager-link right">
             <span className="small muted">You finished the course →</span>
             <span>Practise in the labs</span>
           </Link>
