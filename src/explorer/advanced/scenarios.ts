@@ -84,7 +84,7 @@ function stpScenario(): Scenario {
       },
       {
         title: 'Link fails: topology change',
-        narration: 'The SW1–SW3 cable is cut. SW3 stops receiving the root’s BPDUs. With classic 802.1D it waits out max age (20 s), then moves its blocked port through Listening (15 s) and Learning (15 s) to Forwarding. That 50 seconds is why Rapid STP (802.1w) exists: it does the same in under a second. SW3 then sends a Topology Change Notification towards the root.',
+        narration: 'The SW1–SW3 cable is cut. SW3’s root port goes down, so it notices at once and makes its blocked port towards SW2 the new root port. With classic 802.1D that port must still pass through Listening (15 s) and Learning (15 s) before Forwarding, 30 seconds of outage. If the failure were further away, SW3 would first wait out max age (20 s) for the old BPDUs to expire, 50 seconds in total. Those delays are why Rapid STP (802.1w) exists: it converges in about a second. SW3 then sends a Topology Change Notification towards the root.',
         paths: [['sw3', 'sw2', 'sw1']],
         packet: tcnBpdu('00:1a:2b:00:03:02'),
         time: 55.3,

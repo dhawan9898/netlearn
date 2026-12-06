@@ -211,7 +211,7 @@ function dhcpScenario(): Scenario {
       },
       {
         title: 'DHCP Offer',
-        narration: 'The router offers 192.168.1.20 with a one-day lease, subnet mask, default gateway and DNS server. It is broadcast because the laptop cannot yet receive unicast IP.',
+        narration: 'The router offers 192.168.1.20 with a one-day lease, subnet mask, default gateway and DNS server. It is broadcast because the laptop set the broadcast flag in its Discover: without an address yet, it may not accept unicast IP.',
         paths: fromRouter,
         packet: P.dhcp('offer', o),
         time: 0.0021,
@@ -277,7 +277,7 @@ function traceScenario(): Scenario {
       },
       {
         title: 'Traceroute probe, TTL 1',
-        narration: 'Now traceroute (Windows tracert style, using ICMP). The first probe has TTL 1, so the very first router decrements it to 0 and must drop it.',
+        narration: 'Now traceroute, using ICMP Echo probes like Windows tracert does (Linux traceroute sends UDP probes by default, but TTL expiry works the same way). The first probe has TTL 1, so the very first router decrements it to 0 and must drop it.',
         paths: [['laptop', 'router']],
         packet: P.ping({ ...up, ttl: 1, seq: 2 }),
         time: 1.002,

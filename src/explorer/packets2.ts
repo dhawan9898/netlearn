@@ -418,11 +418,13 @@ export function wgPacket(l: L3 & { sport: number; dport: number }, kind: 'init' 
     s.raw(Array(16).fill(0), 'mac2', 'zeros');
   } else {
     const n = o.inner ?? 0;
-    s.summary = n ? `Transport Data, receiver=0x${o.receiver!.toString(16)}, counter=${o.counter}, ${n + 16} bytes` : `Keepalive, receiver=0x${o.receiver!.toString(16)}`;
+    // The plaintext is zero-padded to a multiple of 16 bytes before encryption, then a 16-byte tag is added.
+    const padded = Math.ceil(n / 16) * 16;
+    s.summary = n ? `Transport Data, receiver=0x${o.receiver!.toString(16)}, counter=${o.counter}, ${padded + 16} bytes` : `Keepalive, receiver=0x${o.receiver!.toString(16)}`;
     s.raw([4, 0, 0, 0], 'Type', 'Transport Data (4)');
     s.raw(le32(o.receiver!), 'Receiver index', `0x${o.receiver!.toString(16)}`);
     s.raw([...le32(o.counter!), 0, 0, 0, 0], 'Counter', String(o.counter), 'Nonce for ChaCha20-Poly1305, also used to reject replays.');
-    s.raw(pseudoRandom(80 + o.counter!, n + 16), 'Encrypted packet', n ? `${n} bytes of IP packet + 16-byte tag` : '16-byte tag only (keepalive)', 'The whole inner IP packet, including its addresses, is encrypted.');
+    s.raw(pseudoRandom(80 + o.counter!, padded + 16), 'Encrypted packet', n ? `${n}-byte IP packet, padded to ${padded} + 16-byte tag` : '16-byte tag only (keepalive)', 'The whole inner IP packet, including its addresses, is encrypted. Padding to a multiple of 16 bytes hides the exact size.');
   }
   return overUdp(l, s, 'WireGuard', ['', '']);
 }

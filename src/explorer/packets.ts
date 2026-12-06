@@ -320,7 +320,7 @@ function icmp(type: 'echo-request' | 'echo-reply' | 'time-exceeded', id: number,
     s.u16(id, 'Identifier', hex4(id));
     s.u16(seq, 'Sequence number', String(seq));
     body = Array.from({ length: 32 }, (_, i) => 0x61 + (i % 23));
-    s.raw(body, 'Data', '32 bytes (abcdefghijklmnopqrstuvwabcdefghi)', 'Windows ping sends this alphabet; the reply echoes it back.');
+    s.raw(body, 'Data', '32 bytes (abcdefghijklmnopqrstuvwabcdefghi)', 'Windows ping sends this alphabet (Linux ping sends a timestamp and counting bytes instead). The reply echoes it back unchanged.');
   }
   const sum = checksum(s.bytes);
   s.set16(ck.start, sum);
@@ -379,7 +379,7 @@ export function pseudoRandom(seed: number, n: number): number[] {
   return out;
 }
 
-function tlsClientHello(sni: string): Seg {
+function tlsClientHello(sni: string, alpn: string[] = ['h2', 'http/1.1']): Seg {
   const s = new Seg('tls', 'Transport Layer Security', `Client Hello (SNI=${sni})`);
   const sniBytes = Array.from(sni).map((c) => c.charCodeAt(0));
   const extSni = [0, 0, 0, sniBytes.length + 5, 0, sniBytes.length + 3, 0, 0, sniBytes.length, ...sniBytes];
@@ -388,7 +388,9 @@ function tlsClientHello(sni: string): Seg {
   const extKeyShare = [0, 0x33, 0, 38, 0, 36, 0, 0x1d, 0, 32, ...keyShare];
   const extGroups = [0, 0x0a, 0, 4, 0, 2, 0, 0x1d];
   const extSig = [0, 0x0d, 0, 8, 0, 6, 0x04, 0x03, 0x08, 0x04, 0x04, 0x01];
-  const extAlpn = [0, 0x10, 0, 14, 0, 12, 2, 0x68, 0x32, 8, ...Array.from('http/1.1').map((c) => c.charCodeAt(0))];
+  // ALPN is only sent when the application has protocols to offer (browsers do; SMTP over STARTTLS does not).
+  const alpnList = alpn.flatMap((p) => [p.length, ...Array.from(p).map((c) => c.charCodeAt(0))]);
+  const extAlpn = alpn.length ? [0, 0x10, 0, alpnList.length + 2, 0, alpnList.length, ...alpnList] : [];
   const exts = [...extSni, ...extVersions, ...extGroups, ...extSig, ...extKeyShare, ...extAlpn];
   const ciphers = [0x13, 0x01, 0x13, 0x02, 0x13, 0x03];
   const random = pseudoRandom(42, 32);
@@ -420,7 +422,7 @@ function tlsClientHello(sni: string): Seg {
   add(extGroups.length, 'supported_groups', 'x25519');
   add(extSig.length, 'signature_algorithms', 'ecdsa_secp256r1_sha256, rsa_pss_rsae_sha256, rsa_pkcs1_sha256', 'Which signatures the client accepts on the server’s certificate and handshake.');
   add(extKeyShare.length, 'key_share', 'x25519 public key (32 bytes)', 'The client’s half of the Diffie-Hellman exchange. This is why TLS 1.3 needs only one round trip.');
-  add(extAlpn.length, 'application_layer_protocol_negotiation', 'h2, http/1.1');
+  if (extAlpn.length) add(extAlpn.length, 'application_layer_protocol_negotiation', alpn.join(', '), 'Which application protocol to speak inside TLS, agreed during the handshake.');
   e.children = kids;
   return s;
 }
