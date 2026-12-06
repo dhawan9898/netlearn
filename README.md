@@ -60,3 +60,7 @@ To add a lesson, add an entry to a module in `src/content/`. The content test ch
 
 Examples use the documentation address ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 2001:db8::/32).
 Facts follow the relevant RFCs (791, 826, 1918, 2131, 3021, 6928, 8446, 9156, 9293 and others). If you spot an error, open an issue.
+
+## Deployment
+
+Every push to `main` runs `.github/workflows/deploy-pages.yml`: it type checks, lints, tests, builds and publishes `dist/` to GitHub Pages. You can also run it by hand from the Actions tab.
