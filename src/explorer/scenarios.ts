@@ -1,6 +1,6 @@
 import { P, TLS, type Packet } from './packets';
 
-export type NodeKind = 'laptop' | 'phone' | 'tv' | 'router' | 'isp' | 'cloud' | 'server' | 'dns' | 'ap' | 'mail' | 'vpn' | 'core';
+export type NodeKind = 'laptop' | 'phone' | 'tv' | 'router' | 'isp' | 'cloud' | 'server' | 'dns' | 'ap' | 'mail' | 'vpn' | 'core' | 'switch';
 
 export interface SceneNode {
   id: string;
@@ -344,6 +344,7 @@ function traceScenario(): Scenario {
 }
 
 import { MORE_SCENARIOS } from './scenarios2';
+import { ADVANCED_SCENARIOS } from './advanced/scenarios';
 
-export const SCENARIOS: Scenario[] = [webScenario(), dhcpScenario(), traceScenario(), ...MORE_SCENARIOS];
+export const SCENARIOS: Scenario[] = [webScenario(), dhcpScenario(), traceScenario(), ...MORE_SCENARIOS, ...ADVANCED_SCENARIOS];
 export const scenarioById = (id: string) => SCENARIOS.find((s) => s.id === id);

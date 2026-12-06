@@ -1,0 +1,21 @@
+/* Colours for the protocols added by the advanced scenarios. Keys match Proto ids and lowercased chip names. */
+:root {
+  --p-stp: #f59e0b;
+  --p-vlan: #c084fc;
+  --p-ike: #f97316;
+  --p-ikev2: #f97316;
+  --p-esp: #ef4444;
+  --p-doh: #e879f9;
+  --p-dnssec: #facc15;
+  --p-sae: #38bdf8;
+}
+[data-theme='light'] {
+  --p-stp: #b45309;
+  --p-vlan: #9333ea;
+  --p-ike: #c2410c;
+  --p-ikev2: #c2410c;
+  --p-esp: #dc2626;
+  --p-doh: #c026d3;
+  --p-dnssec: #a16207;
+  --p-sae: #0284c7;
+}
