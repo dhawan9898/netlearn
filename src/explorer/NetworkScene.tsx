@@ -1,6 +1,7 @@
 import { NodeIcon } from './icons';
 import { LABEL_PROTO, protoVar } from './colors';
 import type { Scenario, Step } from './scenarios';
+import './protocols.css';
 
 interface Pt { x: number; y: number }
 
@@ -33,9 +34,12 @@ export function NetworkScene({ scenario, step, progress }: { scenario: Scenario;
       activeLinks.add(`${id}|${path[i]}`);
     });
     endpoints.add(path[0]);
-    if (progress >= 1) endpoints.add(path[path.length - 1]);
+    if (progress >= 1 && step.drop === undefined) endpoints.add(path[path.length - 1]);
   });
-  const t = ease(progress);
+  // A dropped packet only travels part of its path, then a cross marks where it was lost.
+  const reach = step.drop ?? 1;
+  const t = ease(progress) * reach;
+  const lost = step.drop !== undefined && progress >= 1;
   const label = step.packet.label;
   const w = label.length * 8.5 + 22;
 
@@ -83,6 +87,14 @@ export function NetworkScene({ scenario, step, progress }: { scenario: Scenario;
         const pts = path.map((id) => byId[id]);
         const trail = [0.05, 0.1, 0.15].map((d) => pointAt(pts, Math.max(0, t - d)));
         const pos = pointAt(pts, t);
+        if (lost) {
+          return (
+            <g key={i} transform={`translate(${pos.x},${pos.y})`} className="scene-drop" aria-label="Packet lost here">
+              <circle r={16} />
+              <path d="M-7 -7 L7 7 M7 -7 L-7 7" />
+            </g>
+          );
+        }
         return (
           <g key={i} className="packet" style={{ opacity: progress >= 1 ? 0.0 : 1 }}>
             {progress > 0 && trail.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r={5 - k * 1.3} fill={color} opacity={0.5 - k * 0.14} />)}

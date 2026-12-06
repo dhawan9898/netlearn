@@ -113,6 +113,8 @@ export function Explorer({ scenarioId, startAt = 0, variant = 'full', autoplay }
         <div className="narration-head">
           <span className="proto-chip" style={{ background: protoVar(proto) }}>{cur.packet.label}</span>
           <h3>{cur.title}</h3>
+          {cur.drop !== undefined && <span className="drop-tag">Lost in transit</span>}
+          {cur.capture && <span className="capture-tag" title="Where this packet was captured">Captured on: {cur.capture}</span>}
         </div>
         <p aria-live="polite">{cur.narration}</p>
       </div>

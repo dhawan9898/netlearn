@@ -65,5 +65,35 @@ export function NodeIcon({ kind }: { kind: NodeKind }) {
           <path d="M-17 0 h34 M-14 -9 h28 M-14 9 h28" className="ic-thin" />
         </g>
       );
+    case 'ap':
+      return (
+        <g>
+          <path d="M-14 -10 a20 20 0 0 1 28 0 M-9 -4 a12 12 0 0 1 18 0" className="ic-thin" />
+          <circle cx={0} cy={2} r={2.2} className="ic-led" />
+          <rect x={-18} y={8} width={36} height={10} rx={3} />
+        </g>
+      );
+    case 'mail':
+      return (
+        <g>
+          <rect x={-19} y={-13} width={38} height={26} rx={3} />
+          <path d="M-19 -11 L0 3 L19 -11" className="ic-thin" />
+        </g>
+      );
+    case 'vpn':
+      return (
+        <g>
+          <path d="M0 -19 L16 -13 v9 c0 11 -7 18 -16 22 c-9 -4 -16 -11 -16 -22 v-9 z" />
+          <rect x={-6} y={-3} width={12} height={9} rx={1.5} className="ic-screen" />
+          <path d="M-3.5 -3 v-3 a3.5 3.5 0 0 1 7 0 v3" className="ic-thin" />
+        </g>
+      );
+    case 'core':
+      return (
+        <g>
+          <rect x={-18} y={-12} width={36} height={24} rx={4} />
+          <path d="M-9 -4 h18 M5 -8 l4 4 -4 4 M9 4 h-18 M-5 0 l-4 4 4 4" className="ic-thin" />
+        </g>
+      );
   }
 }
