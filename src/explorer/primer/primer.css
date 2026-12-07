@@ -1,0 +1,40 @@
+/* "Learn first" protocol explainer, shown above a scenario's simulation. */
+.primer { margin-bottom: 18px; padding: 22px 24px; }
+.primer-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.primer-head h2 { margin: 2px 0 0; font-size: 1.35rem; }
+.primer-actions { display: flex; gap: 8px; }
+.primer-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 14px; }
+.primer-body > *, .primer-row > * { min-width: 0; }
+.primer-what { font-size: 1.05rem; line-height: 1.6; margin: 0; max-width: 85ch; }
+.primer-block h3 { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-2, var(--accent)); margin: 0 0 8px; }
+.primer-block p { margin: 0 0 8px; line-height: 1.55; }
+.primer-row { display: grid; gap: 16px; }
+.primer-row.two { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.primer-row.three { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.primer .callout { margin: 0; }
+.primer .callout ul { margin: 6px 0 0; padding-left: 18px; }
+.primer .callout li + li { margin-top: 6px; }
+.primer-osi { font-weight: 600; }
+.primer-stack { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0; margin: 4px 0 10px; }
+.primer-stack li { display: flex; align-items: center; gap: 4px; }
+.primer-stack li + li::before { content: '›'; color: var(--muted); font-weight: 700; }
+.primer-steps { margin: 0; padding-left: 0; list-style: none; counter-reset: pstep; display: grid; gap: 10px; }
+.primer-steps li { counter-increment: pstep; position: relative; padding-left: 38px; line-height: 1.55; }
+.primer-steps li::before { content: counter(pstep); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.primer-fields { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.primer-field { display: grid; grid-template-columns: minmax(150px, 230px) 1fr; }
+.primer-field + .primer-field { border-top: 1px solid var(--border); }
+.pf-name { padding: 9px 12px; font-family: var(--mono); font-size: 0.82rem; font-weight: 600; background: var(--accent-soft); display: flex; flex-direction: column; gap: 2px; }
+.pf-size { font-weight: 400; font-size: 0.72rem; color: var(--muted); }
+.pf-meaning { padding: 9px 12px; font-size: 0.92rem; line-height: 1.5; }
+.primer-specs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.primer-spec { font-size: 0.82rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text); text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.primer-spec:hover { border-color: var(--accent); color: var(--accent); }
+.primer-spec .muted { font-weight: 400; }
+.primer-start { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; border-top: 1px solid var(--border); padding-top: 16px; }
+@media (max-width: 560px) {
+  .primer { padding: 16px; }
+  .primer-field { grid-template-columns: 1fr; }
+  .pf-name { flex-direction: row; justify-content: space-between; align-items: baseline; }
+}
+.primer-sim { scroll-margin-top: 80px; }

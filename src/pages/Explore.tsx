@@ -1,5 +1,5 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Explorer } from '../explorer/Explorer';
+import { LearnThenSimulate } from '../explorer/primer/LearnThenSimulate';
 import { SCENARIOS, scenarioById, type Category, type Scenario } from '../explorer/scenarios';
 import { CATEGORIES, ScenarioCard, categoryOf, scenariosIn } from './catalog';
 import { protoVar } from '../explorer/colors';
@@ -92,7 +92,7 @@ export function ExplorePage() {
           </div>
         </div>
       </div>
-      <Explorer key={scenario.id} scenarioId={scenario.id} startAt={start} variant="full" />
+      <LearnThenSimulate key={scenario.id} scenarioId={scenario.id} startAt={start} skipPrimer={params.has('step')} />
       <p className="muted small">Captured on the laptop's link. Public addresses come from documentation ranges, except the resolver 1.1.1.1. Every checksum is real; TLS payloads are random stand-ins for ciphertext.</p>
       <ScenarioPager current={scenario} />
     </div>
