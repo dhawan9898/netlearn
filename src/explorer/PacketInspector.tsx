@@ -4,6 +4,10 @@ import { protoVar } from './colors';
 
 interface Sel { start: number; length: number; key: string }
 
+// Hover previews only make sense with a mouse; on touch, a tap pins the selection instead
+// (emulated mouseenter on touch would leave a stuck highlight).
+const mouse = (fn: () => void) => (e: React.PointerEvent) => { if (e.pointerType === 'mouse') fn(); };
+
 function FieldRow({ f, depth, sel, onSel, k }: { f: Field; depth: number; sel: Sel | null; onSel: (s: Sel | null, pin?: boolean) => void; k: string }) {
   const [open, setOpen] = useState(false);
   const active = sel?.key === k;
@@ -12,8 +16,8 @@ function FieldRow({ f, depth, sel, onSel, k }: { f: Field; depth: number; sel: S
       <div
         className={`tree-row${active ? ' active' : ''}`}
         style={{ paddingLeft: 12 + depth * 16 }}
-        onMouseEnter={() => onSel({ start: f.start, length: f.length, key: k })}
-        onMouseLeave={() => onSel(null)}
+        onPointerEnter={mouse(() => onSel({ start: f.start, length: f.length, key: k }))}
+        onPointerLeave={mouse(() => onSel(null))}
         onClick={() => {
           onSel({ start: f.start, length: f.length, key: k }, true);
           if (f.children) setOpen((o) => !o);
@@ -42,8 +46,8 @@ function LayerBlock({ layer, li, sel, onSel, defaultOpen }: { layer: Layer; li: 
         className="tree-layer-head"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        onMouseEnter={() => onSel({ start: layer.start, length: layer.length, key: `L${li}` })}
-        onMouseLeave={() => onSel(null)}
+        onPointerEnter={mouse(() => onSel({ start: layer.start, length: layer.length, key: `L${li}` }))}
+        onPointerLeave={mouse(() => onSel(null))}
       >
         <span className="tw">{open ? '▾' : '▸'}</span>
         <span className="layer-name">{layer.name}</span>
@@ -59,7 +63,25 @@ function LayerBlock({ layer, li, sel, onSel, defaultOpen }: { layer: Layer; li: 
   );
 }
 
-export function PacketInspector({ packet, compact = false }: { packet: Packet; compact?: boolean }) {
+/** Human label for a selection key like "L2.3.1" (layer 2, field 3, child 1). */
+function describe(packet: Packet, key?: string): { path: string; value?: string; proto: string } | null {
+  if (!key) return null;
+  const [l, ...idx] = key.slice(1).split('.').map(Number);
+  const layer = packet.layers[l];
+  if (!layer) return null;
+  let f: Field | undefined;
+  let list: Field[] | undefined = layer.fields;
+  const names = [layer.name.split(' ').length > 3 ? layer.proto.toUpperCase() : layer.name];
+  for (const i of idx) {
+    f = list?.[i];
+    if (!f) break;
+    names.push(f.name);
+    list = f.children;
+  }
+  return { path: names.join(' › '), value: f?.value, proto: layer.proto };
+}
+
+export function PacketInspector({ packet, compact = false, bytesPerRow = 16 }: { packet: Packet; compact?: boolean; bytesPerRow?: 8 | 16 }) {
   const [hover, setHover] = useState<Sel | null>(null);
   const [pinned, setPinned] = useState<Sel | null>(null);
   const sel = hover ?? pinned;
@@ -73,7 +95,9 @@ export function PacketInspector({ packet, compact = false }: { packet: Packet; c
     }
     return null;
   };
-  const rows = Math.ceil(packet.bytes.length / 16);
+  const picked = describe(packet, pinned?.key);
+  const per = bytesPerRow;
+  const rows = Math.ceil(packet.bytes.length / per);
   const total = packet.bytes.length;
 
   return (
@@ -85,8 +109,9 @@ export function PacketInspector({ packet, compact = false }: { packet: Packet; c
             className="stackbar-seg"
             style={{ flexGrow: Math.max(l.length, total * 0.06), background: protoVar(l.proto) }}
             title={`${l.name}: ${l.length} bytes`}
-            onMouseEnter={() => setHover({ start: l.start, length: l.length, key: `L${i}` })}
-            onMouseLeave={() => setHover(null)}
+            onPointerEnter={mouse(() => setHover({ start: l.start, length: l.length, key: `L${i}` }))}
+            onPointerLeave={mouse(() => setHover(null))}
+            onClick={() => setPinned({ start: l.start, length: l.length, key: `L${i}` })}
           >
             <span>{l.proto.toUpperCase()}</span>
             <small>{l.length}B</small>
@@ -100,23 +125,29 @@ export function PacketInspector({ packet, compact = false }: { packet: Packet; c
             <LayerBlock key={i} layer={l} li={i} sel={sel} onSel={onSel} defaultOpen={i === packet.layers.length - 1 || packet.layers.length <= 2} />
           ))}
         </ul>
-        <div className="hex" onMouseLeave={() => setHover(null)}>
+        <div className={`hex per-${per}`} onPointerLeave={mouse(() => setHover(null))}>
+          {picked && (
+            <div className="hex-sel" style={{ '--lc': protoVar(picked.proto) } as React.CSSProperties}>
+              <b>{picked.path}</b>{picked.value && <>: <span>{picked.value}</span></>}
+              <small>bytes {pinned!.start}–{pinned!.start + pinned!.length - 1}</small>
+            </div>
+          )}
           {Array.from({ length: rows }, (_, r) => {
-            const slice = Array.from(packet.bytes.slice(r * 16, r * 16 + 16));
+            const slice = Array.from(packet.bytes.slice(r * per, r * per + per));
             return (
               <div className="hex-row" key={r}>
-                <span className="hex-off">{(r * 16).toString(16).padStart(4, '0')}</span>
+                <span className="hex-off">{(r * per).toString(16).padStart(4, '0')}</span>
                 <span className="hex-bytes">
                   {slice.map((b, j) => {
-                    const i = r * 16 + j;
+                    const i = r * per + j;
                     const on = sel && i >= sel.start && i < sel.start + sel.length;
                     const li = layerOf(i);
                     return (
                       <span
                         key={j}
-                        className={`hb${on ? ' on' : ''}${j === 8 ? ' gap' : ''}`}
+                        className={`hb${on ? ' on' : ''}${j === 8 && per === 16 ? ' gap' : ''}`}
                         style={{ '--lc': protoVar(packet.layers[li]?.proto ?? 'data') } as React.CSSProperties}
-                        onMouseEnter={() => setHover(fieldAt(i))}
+                        onPointerEnter={mouse(() => setHover(fieldAt(i)))}
                         onClick={() => setPinned(fieldAt(i))}
                       >
                         {b.toString(16).padStart(2, '0')}
@@ -126,7 +157,7 @@ export function PacketInspector({ packet, compact = false }: { packet: Packet; c
                 </span>
                 <span className="hex-ascii">
                   {slice.map((b, j) => {
-                    const i = r * 16 + j;
+                    const i = r * per + j;
                     const on = sel && i >= sel.start && i < sel.start + sel.length;
                     return <span key={j} className={on ? 'on' : ''}>{b >= 32 && b < 127 ? String.fromCharCode(b) : '·'}</span>;
                   })}

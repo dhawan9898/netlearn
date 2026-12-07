@@ -416,7 +416,7 @@ fieldset:disabled .quiz-opt { cursor: default; }
 .explorer.full, .explorer.embed { display: grid; gap: 14px; }
 .scene-wrap { position: relative; border-radius: 18px; border: 1px solid var(--border-strong); background: color-mix(in srgb, var(--bg-2) 85%, transparent); overflow: hidden; box-shadow: var(--shadow); }
 .scene { display: block; width: 100%; height: auto; }
-@media (max-width: 640px) { .scene-wrap { overflow-x: auto; } .scene-wrap .scene { min-width: 680px; } .hero-explorer .scene { min-width: 0; } }
+/* Phones get a vertical map (see NetworkScene portraitLayout) instead of a sideways-scrolling one. */
 .scene-grid { fill: none; stroke: var(--border); stroke-width: 1; }
 .scene-link { stroke: var(--border-strong); stroke-width: 2; }
 .scene-link-active { stroke-width: 3; stroke-dasharray: 6 8; animation: dash 0.8s linear infinite; opacity: 0.9; }

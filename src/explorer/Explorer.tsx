@@ -5,6 +5,8 @@ import { PacketInspector } from './PacketInspector';
 import { LABEL_PROTO, protoVar } from './colors';
 import { scenarioById } from './scenarios';
 import { prefersReducedMotion } from '../lib/theme';
+import { PHONE_QUERY, PORTRAIT_PHONE_QUERY, useMedia } from '../lib/useMedia';
+import { BottomSheet } from '../ui/BottomSheet';
 
 const TRAVEL_MS = 1600;
 const DWELL_MS = 3200;
@@ -26,7 +28,11 @@ export function Explorer({ scenarioId, startAt = 0, variant = 'full', autoplay }
   const [playing, setPlaying] = useState(autoplay ?? variant === 'hero');
   const [speed, setSpeed] = useState(1);
   const [showInspector, setShowInspector] = useState(variant === 'full');
+  const [sheet, setSheet] = useState(false);
+  const phone = useMedia(PHONE_QUERY);
+  const portrait = useMedia(PORTRAIT_PHONE_QUERY);
   const raf = useRef(0);
+  const swipe = useRef<{ x: number; y: number; t: number } | null>(null);
   const n = scenario.steps.length;
   const cur = scenario.steps[step];
 
@@ -68,6 +74,31 @@ export function Explorer({ scenarioId, startAt = 0, variant = 'full', autoplay }
     else if (e.key === ' ' && variant === 'full') { e.preventDefault(); setPlaying((p) => !p); }
   };
 
+  // Swipe left/right on the map to step; vertical moves still scroll the page (touch-action: pan-y).
+  const onSwipeStart = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') swipe.current = { x: e.clientX, y: e.clientY, t: performance.now() };
+  };
+  const onSwipeEnd = (e: React.PointerEvent) => {
+    const s0 = swipe.current;
+    swipe.current = null;
+    if (!s0) return;
+    const dx = e.clientX - s0.x;
+    const dy = e.clientY - s0.y;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4 && performance.now() - s0.t < 800) {
+      setPlaying(false);
+      go(step + (dx < 0 ? 1 : -1));
+    }
+  };
+
+  const togglePlay = () => {
+    if (!playing) {
+      if (step === n - 1) go(0);
+      else if (progress >= 1) go(step + 1);
+    }
+    setPlaying((p) => !p);
+  };
+  const nextSpeed = () => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]);
+
   const proto = LABEL_PROTO[cur.packet.label] ?? 'data';
 
   if (variant === 'hero') {
@@ -84,11 +115,12 @@ export function Explorer({ scenarioId, startAt = 0, variant = 'full', autoplay }
 
   return (
     <div className={`explorer ${variant}`} onKeyDown={onKey} tabIndex={-1}>
-      <div className="scene-wrap">
-        <NetworkScene scenario={scenario} step={cur} progress={progress} />
+      <div className="scene-wrap" onPointerDown={onSwipeStart} onPointerUp={onSwipeEnd} onPointerCancel={() => (swipe.current = null)}>
+        <NetworkScene scenario={scenario} step={cur} progress={progress} portrait={portrait} />
         <div className="scene-step-badge">
           {step + 1} / {n}
         </div>
+        {phone && <span className="swipe-hint" aria-hidden="true">Swipe to step</span>}
       </div>
 
       <div className="timeline" role="tablist" aria-label="Packets in this scenario">
@@ -120,34 +152,40 @@ export function Explorer({ scenarioId, startAt = 0, variant = 'full', autoplay }
         <p aria-live="polite">{cur.narration}</p>
       </div>
 
-      <div className="player">
+      <div className={`player${phone ? ' phone' : ''}`}>
         <button className="ctl" onClick={() => go(step - 1)} disabled={step === 0} aria-label="Previous packet">⏮</button>
-        <button className="ctl play" onClick={() => {
-            if (!playing) {
-              if (step === n - 1) go(0);
-              else if (progress >= 1) go(step + 1);
-            }
-            setPlaying((p) => !p);
-          }} aria-label={playing ? 'Pause' : 'Play'}>
+        <button className="ctl play" onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'}>
           {playing ? '❚❚' : '▶'}
         </button>
         <button className="ctl" onClick={() => go(step + 1)} disabled={step === n - 1} aria-label="Next packet">⏭</button>
         <button className="ctl" onClick={() => setProgress(reduced ? 1 : 0)} aria-label="Replay this packet" title="Replay this packet">↻</button>
-        <div className="speed" role="group" aria-label="Speed">
-          {SPEEDS.map((s) => (
-            <button key={s} className={s === speed ? 'on' : ''} onClick={() => setSpeed(s)} aria-pressed={s === speed}>{s}×</button>
-          ))}
-        </div>
-        <span className="player-hint">← → to step{variant === 'full' ? ' · space to play' : ''}</span>
-        {variant === 'embed' && (
+        {phone ? (
           <>
-            <button className="btn small" onClick={() => setShowInspector((v) => !v)} aria-expanded={showInspector}>
-              {showInspector ? 'Hide bytes' : 'Inspect packet bytes'}
-            </button>
-            <Link className="btn small ghost" to={`/explore/${scenario.id}?step=${step + 1}`}>Open explorer ↗</Link>
+            <button className="ctl speed-ctl" onClick={nextSpeed} aria-label={`Speed ${speed}×, tap to change`}>{speed}×</button>
+            <button className="ctl bytes-ctl" onClick={() => setSheet(true)} aria-expanded={sheet} aria-haspopup="dialog">Bytes</button>
+          </>
+        ) : (
+          <>
+            <div className="speed" role="group" aria-label="Speed">
+              {SPEEDS.map((s) => (
+                <button key={s} className={s === speed ? 'on' : ''} onClick={() => setSpeed(s)} aria-pressed={s === speed}>{s}×</button>
+              ))}
+            </div>
+            <span className="player-hint">← → to step{variant === 'full' ? ' · space to play' : ''}</span>
+            {variant === 'embed' && (
+              <>
+                <button className="btn small" onClick={() => setShowInspector((v) => !v)} aria-expanded={showInspector}>
+                  {showInspector ? 'Hide bytes' : 'Inspect packet bytes'}
+                </button>
+                <Link className="btn small ghost" to={`/explore/${scenario.id}?step=${step + 1}`}>Open explorer ↗</Link>
+              </>
+            )}
           </>
         )}
       </div>
+      {phone && variant === 'embed' && (
+        <Link className="btn small ghost open-explorer" to={`/explore/${scenario.id}?step=${step + 1}`}>Open in the explorer ↗</Link>
+      )}
 
       {variant === 'full' && (
         <div className="pkt-list-wrap">
@@ -172,7 +210,7 @@ export function Explorer({ scenarioId, startAt = 0, variant = 'full', autoplay }
                     <td>{s.packet.dst}</td>
                     <td><span className="proto-chip sm" style={{ background: protoVar(p) }}>{s.packet.label}</span></td>
                     <td>{s.packet.bytes.length}</td>
-                    <td className="info">{s.packet.info}</td>
+                    <td className="info"><span className="pkt-route">{s.packet.src} → {s.packet.dst}</span>{s.packet.info}</td>
                   </tr>
                 );
               })}
@@ -181,7 +219,25 @@ export function Explorer({ scenarioId, startAt = 0, variant = 'full', autoplay }
         </div>
       )}
 
-      {showInspector && <PacketInspector packet={cur.packet} compact={variant === 'embed'} />}
+      {!phone && showInspector && <PacketInspector packet={cur.packet} compact={variant === 'embed'} />}
+      {phone && (
+        <BottomSheet
+          open={sheet}
+          onClose={() => setSheet(false)}
+          label="Packet bytes"
+          header={
+            <div className="sheet-head">
+              <span className="proto-chip" style={{ background: protoVar(proto) }}>{cur.packet.label}</span>
+              <span className="sheet-title">{step + 1}/{n} · {cur.title}</span>
+              <button className="ctl sm" onClick={() => go(step - 1)} disabled={step === 0} aria-label="Previous packet">‹</button>
+              <button className="ctl sm" onClick={() => go(step + 1)} disabled={step === n - 1} aria-label="Next packet">›</button>
+              <button className="ctl sm" onClick={() => setSheet(false)} aria-label="Close bytes">✕</button>
+            </div>
+          }
+        >
+          <PacketInspector packet={cur.packet} compact bytesPerRow={8} />
+        </BottomSheet>
+      )}
     </div>
   );
 }

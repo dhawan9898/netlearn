@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { NodeIcon } from './icons';
 import { LABEL_PROTO, protoVar } from './colors';
 import type { Scenario, Step } from './scenarios';
@@ -22,8 +23,35 @@ function pointAt(points: Pt[], t: number): Pt {
 
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
-export function NetworkScene({ scenario, step, progress }: { scenario: Scenario; step: Step; progress: number }) {
-  const byId = Object.fromEntries(scenario.nodes.map((n) => [n.id, n]));
+/**
+ * Portrait phones: turn the left-to-right topology into a top-to-bottom one so nodes stay big
+ * enough to read. x becomes y (compressed so neighbours sit ~130 units apart) and y becomes x.
+ */
+function portraitLayout(nodes: Scenario['nodes']) {
+  // Only nodes on roughly the same row can collide once stacked, so size the squeeze from those pairs.
+  let minGap = 260;
+  for (const a of nodes) for (const b of nodes) {
+    const gap = b.x - a.x;
+    if (gap > 0 && Math.abs(a.y - b.y) < 90) minGap = Math.min(minGap, gap);
+  }
+  const k = Math.min(1, Math.max(0.5, 130 / minGap));
+  const minX = Math.min(...nodes.map((n) => n.x));
+  const ys = nodes.map((n) => n.y);
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const laid = nodes.map((n) => ({ ...n, x: 200 + (n.y - cy), y: 60 + (n.x - minX) * k }));
+  const lx = laid.map((n) => n.x);
+  const half = Math.max(180, (Math.max(...lx) - Math.min(...lx)) / 2 + 95);
+  const h = Math.max(...laid.map((n) => n.y)) + 95;
+  return { nodes: laid, box: { x: 200 - half, y: 0, w: half * 2, h } };
+}
+
+export function NetworkScene({ scenario, step, progress, portrait = false }: { scenario: Scenario; step: Step; progress: number; portrait?: boolean }) {
+  const layout = useMemo(
+    () => (portrait ? portraitLayout(scenario.nodes) : { nodes: scenario.nodes, box: { x: 0, y: 0, w: 1000, h: 400 } }),
+    [scenario, portrait],
+  );
+  const { box } = layout;
+  const byId = Object.fromEntries(layout.nodes.map((n) => [n.id, n]));
   const proto = LABEL_PROTO[step.packet.label] ?? 'data';
   const color = protoVar(proto);
   const activeLinks = new Set<string>();
@@ -44,7 +72,7 @@ export function NetworkScene({ scenario, step, progress }: { scenario: Scenario;
   const w = label.length * 8.5 + 22;
 
   return (
-    <svg className="scene" viewBox="0 0 1000 400" role="img" aria-label={`Network diagram: ${step.title}`}>
+    <svg className={`scene${portrait ? ' portrait' : ''}`} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role="img" aria-label={`Network diagram: ${step.title}`}>
       <defs>
         <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
           <path d="M40 0H0V40" className="scene-grid" />
@@ -54,7 +82,7 @@ export function NetworkScene({ scenario, step, progress }: { scenario: Scenario;
           <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
         </filter>
       </defs>
-      <rect width="1000" height="400" fill="url(#grid)" />
+      <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="url(#grid)" />
 
       {scenario.links.map(([a, b]) => {
         const A = byId[a];
@@ -68,7 +96,7 @@ export function NetworkScene({ scenario, step, progress }: { scenario: Scenario;
         );
       })}
 
-      {scenario.nodes.map((n) => {
+      {layout.nodes.map((n) => {
         const on = endpoints.has(n.id);
         return (
           <g key={n.id} transform={`translate(${n.x},${n.y})`} className={`scene-node${on ? ' on' : ''}`} style={on ? ({ '--glow': color } as React.CSSProperties) : undefined}>
