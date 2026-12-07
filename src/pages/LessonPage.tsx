@@ -20,6 +20,10 @@ const WATCH: Record<string, [string, number]> = {
   dns: ['web', 2],
   'http-tls': ['web', 7],
   'type-a-url': ['web', 0],
+  wifi: ['wifi', 0],
+  'tunnels-overlays': ['vxlan', 1],
+  'network-ops': ['netops', 0],
+  'realtime-apps': ['voip', 0],
 };
 
 export function LessonPage() {

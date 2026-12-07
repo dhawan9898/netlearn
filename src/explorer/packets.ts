@@ -4,7 +4,8 @@
 export type Proto =
   | 'eth' | 'arp' | 'ipv4' | 'ipv6' | 'icmp' | 'icmpv6' | 'udp' | 'tcp' | 'dns' | 'dhcp' | 'tls'
   | 'quic' | 'http2' | 'bgp' | 'ospf' | 'ssh' | 'smtp' | 'wifi' | 'llc' | 'eapol' | 'wg' | 'data'
-  | 'stp' | 'vlan' | 'ike' | 'esp';
+  | 'stp' | 'vlan' | 'ike' | 'esp'
+  | 'vxlan' | 'mpls' | 'eap' | 'radius' | 'lldp' | 'lacp' | 'ntp' | 'snmp' | 'syslog' | 'mqtt' | 'http' | 'ws' | 'sip' | 'rtp';
 
 export interface Field {
   name: string;

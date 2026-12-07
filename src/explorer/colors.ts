@@ -1,5 +1,6 @@
 import type { Proto } from './packets';
 import './advanced/protocols.css';
+import './services/protocols.css';
 
 export const LABEL_PROTO: Record<string, Proto> = {
   Ethernet: 'eth',
@@ -26,6 +27,22 @@ export const LABEL_PROTO: Record<string, Proto> = {
   IKEv2: 'ike',
   ESP: 'esp',
   DoH: 'tls',
+  VXLAN: 'vxlan',
+  MPLS: 'mpls',
+  EAP: 'eap',
+  RADIUS: 'radius',
+  LLDP: 'lldp',
+  LACP: 'lacp',
+  NTP: 'ntp',
+  SNMP: 'snmp',
+  Syslog: 'syslog',
+  MQTT: 'mqtt',
+  HTTP: 'http',
+  WebSocket: 'ws',
+  SIP: 'sip',
+  'SIP/SDP': 'sip',
+  SDP: 'sip',
+  RTP: 'rtp',
 };
 
 /** CSS variable for a protocol's colour (index.css and protocols.css). Accepts a Proto or a display label. */

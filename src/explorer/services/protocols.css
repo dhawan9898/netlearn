@@ -1,0 +1,33 @@
+/* Colours for the protocols added by the services scenarios. Keys match Proto ids. */
+:root {
+  --p-vxlan: #a78bfa;
+  --p-mpls: #f472b6;
+  --p-eap: #fde047;
+  --p-radius: #fb923c;
+  --p-lldp: #5eead4;
+  --p-lacp: #93c5fd;
+  --p-ntp: #86efac;
+  --p-snmp: #fca5a5;
+  --p-syslog: #d6d3d1;
+  --p-mqtt: #4ade80;
+  --p-http: #22d3ee;
+  --p-ws: #f0abfc;
+  --p-sip: #fcd34d;
+  --p-rtp: #f87171;
+}
+[data-theme='light'] {
+  --p-vxlan: #6d28d9;
+  --p-mpls: #be185d;
+  --p-eap: #a16207;
+  --p-radius: #c2410c;
+  --p-lldp: #0f766e;
+  --p-lacp: #1d4ed8;
+  --p-ntp: #15803d;
+  --p-snmp: #b91c1c;
+  --p-syslog: #57534e;
+  --p-mqtt: #166534;
+  --p-http: #0e7490;
+  --p-ws: #a21caf;
+  --p-sip: #b45309;
+  --p-rtp: #dc2626;
+}

@@ -5,9 +5,10 @@ import { routing } from './routing';
 import { transport } from './transport';
 import { application } from './application';
 import { practice } from './practice';
+import { beyond } from './beyond';
 import type { Lesson, Module } from './types';
 
-export const MODULES: Module[] = [foundations, link, network, routing, transport, application, practice];
+export const MODULES: Module[] = [foundations, link, network, routing, transport, application, beyond, practice];
 
 export interface FlatLesson extends Lesson {
   module: Module;

@@ -346,6 +346,7 @@ function traceScenario(): Scenario {
 import { MORE_SCENARIOS } from './scenarios2';
 import { WEB_SCENARIOS } from './scenarios3';
 import { ADVANCED_SCENARIOS } from './advanced/scenarios';
+import { SERVICE_SCENARIOS } from './services/scenarios';
 
-export const SCENARIOS: Scenario[] = [webScenario(), dhcpScenario(), traceScenario(), ...MORE_SCENARIOS, ...WEB_SCENARIOS, ...ADVANCED_SCENARIOS];
+export const SCENARIOS: Scenario[] = [webScenario(), dhcpScenario(), traceScenario(), ...MORE_SCENARIOS, ...WEB_SCENARIOS, ...ADVANCED_SCENARIOS, ...SERVICE_SCENARIOS];
 export const scenarioById = (id: string) => SCENARIOS.find((s) => s.id === id);
