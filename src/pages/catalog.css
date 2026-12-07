@@ -1,0 +1,118 @@
+/* Clickable tiles, catalog grouping and filters (home, lessons, explorer, labs). Loaded after index.css and ui.css. */
+
+/* ---- Every tile is a link: make that obvious ---- */
+.tile { cursor: pointer; text-decoration: none; color: var(--text); display: flex; flex-direction: column; }
+.tile > p { flex: 1 0 auto; }
+.tile .card-cta { margin-top: 14px; align-self: flex-start; transition: transform 0.25s var(--ease-out, ease), color 0.25s; }
+.tile:hover .card-cta, .tile:focus-visible .card-cta, .has-stretch:focus-within .card-cta { transform: translateX(4px); }
+.tile:hover h3, .tile:hover .h3 { color: var(--accent); }
+.tile:focus-visible, .has-stretch:has(.stretch:focus-visible) {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent), var(--glass-rim, none);
+  transform: translateY(-4px);
+}
+.tile:active { transform: translateY(-1px) scale(0.99); }
+.tile h3, .tile .h3 { transition: color 0.2s; }
+.tile-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
+.tile-tag {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em;
+  padding: 2px 9px; border-radius: 999px; color: var(--lc, var(--accent));
+  background: color-mix(in srgb, var(--lc, var(--accent)) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lc, var(--accent)) 35%, transparent);
+  text-decoration: none; white-space: nowrap;
+}
+a.link-tag:hover { background: color-mix(in srgb, var(--lc, var(--accent)) 26%, transparent); }
+.scenario-card.tile { border-top: 2px solid color-mix(in srgb, var(--lc, var(--accent)) 70%, transparent); }
+.scenario-card .chip-row { margin-top: auto; }
+.lab-card .lab-lesson { margin: 10px 0 0; }
+
+/* Module card: whole card opens the next lesson, lesson rows stay separate links. */
+.has-stretch { cursor: pointer; }
+.has-stretch .stretch { color: inherit; text-decoration: none; }
+.has-stretch .stretch::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.has-stretch .stretch:focus-visible { box-shadow: none; }
+.has-stretch:hover h3 { color: var(--accent); }
+.above-stretch { position: relative; z-index: 2; border-radius: 6px; padding: 1px 4px; margin: -1px -4px; transition: background 0.2s, color 0.2s; }
+.above-stretch:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.module-card .module-lessons li .tiny { position: relative; z-index: 2; }
+.module-foot { margin-top: 10px; align-items: center; }
+.module-foot .card-cta { margin-top: 0; }
+
+/* Hero stats and layer strip are links too. */
+.stats { display: flex; gap: 12px; margin: 28px 0 0; flex-wrap: wrap; }
+.stat {
+  display: flex; flex-direction: column; padding: 8px 14px; margin-left: -14px; border-radius: 14px; text-decoration: none; color: var(--text);
+  border: 1px solid transparent; transition: background 0.25s, border-color 0.25s, transform 0.25s;
+}
+.stat + .stat { margin-left: 0; }
+.stat:hover, .stat:focus-visible { background: var(--glass-bg-strong, var(--surface-2)); border-color: var(--glass-border, var(--border)); transform: translateY(-2px); }
+.stat-n { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.stat-l { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.stat:hover .stat-l { color: var(--accent); }
+.layer-strip-row.tile { transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s; }
+.layer-strip-row.tile:hover { transform: translateY(-3px); border-color: var(--lc); box-shadow: 0 16px 40px -20px var(--lc); }
+.layer-strip-row.tile:hover .ls-name { color: var(--lc); }
+
+/* ---- Home: sub-sections and category tiles ---- */
+.sub-head { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin: 24px 0 12px; font-weight: 700; }
+.sub-head:first-of-type { margin-top: 0; }
+.category-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+.category-tile { border-top: 2px solid color-mix(in srgb, var(--lc) 70%, transparent); background: linear-gradient(165deg, color-mix(in srgb, var(--lc) 14%, transparent), transparent 60%), var(--surface); }
+.category-tile h3 { margin: 10px 0 4px; font-size: 1.05rem; }
+.category-tile > p { font-size: 0.86rem; margin: 0 0 10px; flex: 0 0 auto; }
+.cat-icon { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; font-size: 0.95rem; background: color-mix(in srgb, var(--lc, var(--accent)) 20%, transparent); color: var(--lc, var(--accent)); margin-right: 8px; }
+.cat-sample { list-style: none; padding: 0; margin: 0 0 auto; display: grid; gap: 3px; font-size: 0.82rem; }
+.cat-sample li::before { content: '▸ '; color: var(--lc); }
+.cat-sample li.muted::before { content: ''; }
+
+/* ---- Filter bar (explorer, lessons) ---- */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin: 24px 0 8px; }
+.filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fchip {
+  display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 0.84rem; font-weight: 600; padding: 7px 13px; border-radius: 999px; cursor: pointer;
+  color: var(--muted); background: var(--glass-tint, var(--surface)); border: 1px solid var(--glass-border, var(--border));
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
+}
+.fchip:hover { color: var(--text); transform: translateY(-1px); border-color: color-mix(in srgb, var(--lc, var(--accent)) 50%, transparent); }
+.fchip.on { color: var(--text); background: color-mix(in srgb, var(--lc, var(--accent)) 22%, var(--surface)); border-color: color-mix(in srgb, var(--lc, var(--accent)) 60%, transparent); box-shadow: var(--glass-rim, none); }
+.fdot { width: 8px; height: 8px; border-radius: 50%; background: var(--lc, var(--accent)); }
+.fcount { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; color: var(--muted); padding: 0 6px; border-radius: 999px; background: var(--surface-2); }
+.filter-search { flex: 1 1 260px; max-width: 380px; }
+.filter-status { margin: 0 0 8px; }
+
+/* ---- Grouped sections ---- */
+.scenario-group, .module-section { margin-top: 36px; scroll-margin-top: 90px; }
+.group-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.group-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.3rem; letter-spacing: -0.01em; }
+.group-head p { margin: 0; max-width: 60ch; }
+.module-head .module-num { display: block; margin-bottom: 4px; }
+.module-head-side { display: flex; align-items: center; gap: 12px; }
+.module-section.focused .group-head { border-bottom-color: var(--accent); }
+
+/* ---- Lessons index ---- */
+.learn-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
+.learn-summary .progress { flex: 1 1 200px; max-width: 320px; }
+.lesson-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.lesson-grid > li { display: flex; }
+.lesson-tile { width: 100%; }
+.lesson-tile h3 { margin: 10px 0 6px; font-size: 1.05rem; }
+.lesson-tile > p { font-size: 0.88rem; margin: 0; }
+.lesson-tile.done { border-color: color-mix(in srgb, var(--ok) 40%, var(--glass-border, var(--border))); }
+.lesson-foot { margin-top: 14px; align-items: center; }
+.lesson-foot .card-cta { margin-top: 0; }
+.status { font-weight: 600; color: var(--muted); }
+.status.ok { color: var(--ok); }
+
+/* ---- Scenario page: category switcher ---- */
+.explore-head:has(.scenario-nav) { flex-direction: column; align-items: stretch; }
+.scenario-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.scenario-nav .scenario-switch { justify-content: flex-start; }
+
+@media (max-width: 700px) {
+  .filter-search { max-width: none; }
+  .module-head-side { width: 100%; justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile, .tile .card-cta, .stat, .fchip, .layer-strip-row.tile { transition: none; }
+}

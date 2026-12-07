@@ -237,7 +237,7 @@ a:focus-visible { border-radius: 6px; }
 @media (max-width: 520px) {
   .tabbar {
     position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 35;
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 5px; border-radius: 22px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 5px; border-radius: 22px;
     background: var(--pop-bg), var(--pop-tint); -webkit-backdrop-filter: var(--pop-blur); backdrop-filter: var(--pop-blur);
     border: 1px solid var(--glass-border); box-shadow: var(--pop-rim), var(--pop-shadow);
   }

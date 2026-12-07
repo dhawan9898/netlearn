@@ -39,6 +39,7 @@ export function CommandPalette({ open, onClose, actions }: Props) {
     const go = (to: string) => () => { onClose(); navigate(to); };
     return [
       { id: 'p-home', group: 'Pages', title: 'Home', hint: 'Course overview', icon: '⌂', haystack: 'home start course', run: go('/') },
+      { id: 'p-learn', group: 'Pages', title: 'All lessons', hint: 'Course outline', icon: '☰', haystack: 'lessons course modules outline', run: go('/learn') },
       { id: 'p-explore', group: 'Pages', title: 'Protocol explorer', hint: 'All packet scenarios', icon: '▶', haystack: 'explorer scenarios packets', run: go('/explore') },
       { id: 'p-labs', group: 'Pages', title: 'Interactive labs', hint: 'Hands-on tools', icon: '⚗', haystack: 'labs tools practice', run: go('/labs') },
       ...LESSONS.map((l) => ({

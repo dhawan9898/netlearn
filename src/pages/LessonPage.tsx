@@ -42,7 +42,7 @@ export function LessonPage() {
   return (
     <article className="page lesson" key={lesson.id}>
       <nav className="crumbs" aria-label="Breadcrumb">
-        <Link to="/">Home</Link> <span aria-hidden="true">/</span> <span>{lesson.module.title}</span>
+        <Link to="/">Home</Link> <span aria-hidden="true">/</span> <Link to="/learn">Lessons</Link> <span aria-hidden="true">/</span> <Link to={`/learn?m=${lesson.module.id}`}>{lesson.module.title}</Link>
       </nav>
       <header className="lesson-head">
         <p className="kicker">{lesson.module.layer} · Lesson {lesson.index + 1} of {LESSONS.length} · {lesson.minutes} min</p>

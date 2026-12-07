@@ -180,7 +180,7 @@ export function Layout() {
         </Link>
         <nav className="top-nav" aria-label="Primary" ref={nav.ref} onPointerLeave={nav.reset}>
           <span className="nav-ind" aria-hidden="true" />
-          {[['/', 'Home'], ['/explore', 'Explorer'], ['/labs', 'Labs']].map(([to, label]) => (
+          {[['/', 'Home'], ['/learn', 'Lessons'], ['/explore', 'Explorer'], ['/labs', 'Labs']].map(([to, label]) => (
             <NavLink key={to} to={to} end={to === '/'} onPointerEnter={(e) => nav.moveTo(e.currentTarget)} onFocus={(e) => nav.moveTo(e.currentTarget)} onBlur={nav.reset}>{label}</NavLink>
           ))}
         </nav>
@@ -252,6 +252,7 @@ export function Layout() {
 
       <nav className="tabbar" aria-label="Quick navigation">
         <NavLink to="/" end><span aria-hidden="true">⌂</span>Home</NavLink>
+        <NavLink to="/learn"><span aria-hidden="true">☰</span>Lessons</NavLink>
         <NavLink to="/explore"><span aria-hidden="true">▶</span>Explorer</NavLink>
         <NavLink to="/labs"><span aria-hidden="true">⚗</span>Labs</NavLink>
         <button type="button" onClick={() => setPaletteOpen(true)}><span aria-hidden="true"><SearchIcon size={18} /></span>Search</button>

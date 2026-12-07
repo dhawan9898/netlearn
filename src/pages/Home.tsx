@@ -5,14 +5,16 @@ import { resetProgress, useProgress } from '../lib/progress';
 import { ProgressBar } from '../components/Layout';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { Explorer } from '../explorer/Explorer';
-import { ScenarioCards } from './Explore';
-import { SCENARIOS } from '../explorer/scenarios';
+import { CategoryTiles, LabCard, ModuleCard, ScenarioCard } from './catalog';
+import { SCENARIOS, scenarioById } from '../explorer/scenarios';
+
+const FEATURED = ['web', 'dhcp', 'traceroute'];
 
 const LAYER_STRIP = [
-  { n: 7, name: 'Application', eg: 'HTTP · DNS · TLS', proto: 'dns' },
-  { n: 4, name: 'Transport', eg: 'TCP · UDP', proto: 'tcp' },
-  { n: 3, name: 'Network', eg: 'IPv4 · ICMP', proto: 'ipv4' },
-  { n: 2, name: 'Link', eg: 'Ethernet · ARP', proto: 'eth' },
+  { n: 7, name: 'Application', eg: 'HTTP · DNS · TLS', proto: 'dns', module: 'application' },
+  { n: 4, name: 'Transport', eg: 'TCP · UDP', proto: 'tcp', module: 'transport' },
+  { n: 3, name: 'Network', eg: 'IPv4 · ICMP', proto: 'ipv4', module: 'network' },
+  { n: 2, name: 'Link', eg: 'Ethernet · ARP', proto: 'eth', module: 'link' },
 ];
 
 export function Home() {
@@ -42,11 +44,11 @@ export function Home() {
               <span className="badge-done">🎉 Course complete</span>
             )}
           </div>
-          <dl className="stats">
-            <div><dt>Lessons</dt><dd>{LESSONS.length}</dd></div>
-            <div><dt>Real packets</dt><dd>{packets}</dd></div>
-            <div><dt>Labs</dt><dd>{LABS.length}</dd></div>
-          </dl>
+          <div className="stats">
+            <Link className="stat" to="/learn"><span className="stat-n">{LESSONS.length}</span><span className="stat-l">Lessons →</span></Link>
+            <Link className="stat" to="/explore"><span className="stat-n">{packets}</span><span className="stat-l">Real packets →</span></Link>
+            <Link className="stat" to="/labs"><span className="stat-n">{LABS.length}</span><span className="stat-l">Labs →</span></Link>
+          </div>
           {started && (
             <div className="hero-progress">
               <ProgressBar value={(done / LESSONS.length) * 100} label="Course progress" />
@@ -62,47 +64,32 @@ export function Home() {
       <section className="home-section">
         <div className="section-head">
           <h2>Protocol explorer</h2>
-          <Link to="/explore" className="small">All scenarios →</Link>
+          <Link to="/explore" className="small">All {SCENARIOS.length} scenarios →</Link>
         </div>
-        <ScenarioCards />
+        <h3 className="sub-head">Start here</h3>
+        <div className="scenario-grid">
+          {FEATURED.map((id) => scenarioById(id)).filter((s) => s !== undefined).map((s) => <ScenarioCard key={s.id} s={s} />)}
+        </div>
+        <h3 className="sub-head">Browse by topic</h3>
+        <CategoryTiles />
       </section>
 
       <section className="home-section">
-        <div className="section-head"><h2>Learn layer by layer</h2></div>
+        <div className="section-head">
+          <h2>Learn layer by layer</h2>
+          <Link to="/learn" className="small">All {LESSONS.length} lessons →</Link>
+        </div>
         <div className="layer-strip">
           {LAYER_STRIP.map((l) => (
-            <div key={l.n} className="layer-strip-row" style={{ '--lc': `var(--p-${l.proto})` } as React.CSSProperties}>
+            <Link key={l.n} to={`/learn?m=${l.module}`} className="layer-strip-row tile" style={{ '--lc': `var(--p-${l.proto})` } as React.CSSProperties}>
               <span className="ls-n">L{l.n}</span>
               <span className="ls-name">{l.name}</span>
               <span className="ls-eg">{l.eg}</span>
-            </div>
+            </Link>
           ))}
         </div>
         <ol className="module-grid">
-          {MODULES.map((m, mi) => {
-            const mDone = m.lessons.filter((l) => progress.completed[l.id]).length;
-            return (
-              <li key={m.id} className="card module-card glass-hover">
-                <div className="row between">
-                  <span className="module-num">{String(mi + 1).padStart(2, '0')}</span>
-                  <span className="layer-pill">{m.layer}</span>
-                </div>
-                <h3>{m.title}</h3>
-                <ul className="module-lessons">
-                  {m.lessons.map((l) => (
-                    <li key={l.id}>
-                      <Link to={`/learn/${l.id}`}>
-                        <span className={`check${progress.completed[l.id] ? ' done' : ''}`} aria-hidden="true">{progress.completed[l.id] ? '✓' : ''}</span>
-                        <span>{l.title}</span>
-                      </Link>
-                      <span className="muted tiny">{l.minutes}m</span>
-                    </li>
-                  ))}
-                </ul>
-                <ProgressBar value={(mDone / m.lessons.length) * 100} label={`${m.title} progress`} />
-              </li>
-            );
-          })}
+          {MODULES.map((m, mi) => <ModuleCard key={m.id} m={m} index={mi} progress={progress} />)}
         </ol>
       </section>
 
@@ -112,13 +99,7 @@ export function Home() {
           <Link to="/labs" className="small">All labs →</Link>
         </div>
         <div className="lab-grid">
-          {LABS.map((lab) => (
-            <Link key={lab.id} to={`/labs/${lab.id}`} className="card lab-card glass-hover">
-              <h3>{lab.title}</h3>
-              <p className="muted">{lab.blurb}</p>
-              <span className="card-cta">Open lab →</span>
-            </Link>
-          ))}
+          {LABS.map((lab) => <LabCard key={lab.id} lab={lab} />)}
         </div>
       </section>
 

@@ -5,6 +5,7 @@ import { LessonPage } from './pages/LessonPage';
 import { LabPage, LabsIndex } from './pages/Labs';
 import { NotFound } from './pages/NotFound';
 import { ExploreIndex, ExplorePage } from './pages/Explore';
+import { LearnIndex } from './pages/Learn';
 
 // HashRouter so the static build works on any host (GitHub Pages, file server) without rewrite rules.
 export default function App() {
@@ -13,6 +14,7 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Home />} />
+          <Route path="learn" element={<LearnIndex />} />
           <Route path="learn/:lessonId" element={<LessonPage />} />
           <Route path="explore" element={<ExploreIndex />} />
           <Route path="explore/:scenarioId" element={<ExplorePage />} />
