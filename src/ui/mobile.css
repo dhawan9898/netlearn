@@ -152,6 +152,12 @@ button, a, [role='tab'], summary { -webkit-tap-highlight-color: transparent; }
   @keyframes route-in-lite { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   /* Nested blur inside already-blurred surfaces costs a lot and adds little */
   .narration p, .narration h3 { animation: none; }
+  /* Repeated in-page surfaces (cards, tiles, buttons) drop the live blur and keep the tint, rim and sheen;
+     floating chrome (top bar, tab bar, player, sheets, popups) keeps real glass. */
+  .card, .scenario-card, .tile, .quiz, .lab-embed, .lab-full, .pager-link, .callout, .narration, .inspector, .pkt-list-wrap,
+  .btn:not(.primary), .ctl:not(.play), .chip, .input, .speed, .link-pill, .fchip, .scenario-switch { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :is(.card, .scenario-card, .tile, .quiz, .lab-embed, .lab-full, .pager-link, .narration, .inspector, .pkt-list-wrap) { background-color: color-mix(in srgb, var(--bg-2) 72%, transparent); }
+  .scrim:not(.on) { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .scene-wrap .scene-step-badge, .kv > div, .arp > div, .log li, .hf-rows, .hf-detail, .step-text, .binary-view, .state-box, .stackbar, .hdr-table { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 

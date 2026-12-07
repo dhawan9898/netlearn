@@ -41,6 +41,8 @@ export function useTheme() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    // Browser chrome and the installed app's status bar follow the in-app theme.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f4f6fb' : '#070b16');
   }, [theme]);
 
   useEffect(() => {

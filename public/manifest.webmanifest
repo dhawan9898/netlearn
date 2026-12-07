@@ -1,0 +1,23 @@
+{
+  "name": "NetLearn: learn networking in depth",
+  "short_name": "NetLearn",
+  "description": "Interactive networking course: lessons, labs, quizzes and a packet-by-packet protocol explorer.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070b16",
+  "theme_color": "#070b16",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Protocol explorer", "url": "./#/explore", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "All lessons", "url": "./#/learn", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Labs", "url": "./#/labs", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}
