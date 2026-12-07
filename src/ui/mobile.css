@@ -115,9 +115,9 @@ button, a, [role='tab'], summary { -webkit-tap-highlight-color: transparent; }
   .explore-head > * { min-width: 0; max-width: 100%; }
   .scenario-nav .scenario-switch { flex: 1 1 100%; min-width: 0; }
   .scenario-switch a { flex-shrink: 0; scroll-snap-align: start; white-space: nowrap; }
-  .filter-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; scroll-padding: 0 16px; }
-  .filter-chips::-webkit-scrollbar { display: none; }
-  .fchip { flex-shrink: 0; white-space: nowrap; }
+  .filter-bar .filter-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; scroll-padding: 0 16px; }
+  .filter-bar .filter-chips::-webkit-scrollbar { display: none; }
+  .filter-bar .fchip { flex-shrink: 0; white-space: nowrap; }
 }
 
 /* ---------- Touch targets (44px) ---------- */
@@ -154,3 +154,47 @@ button, a, [role='tab'], summary { -webkit-tap-highlight-color: transparent; }
   .narration p, .narration h3 { animation: none; }
   .scene-wrap .scene-step-badge, .kv > div, .arp > div, .log li, .hf-rows, .hf-detail, .step-text, .binary-view, .state-box, .stackbar, .hdr-table { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* ---------- Page-specific overflow fixes ---------- */
+/* overflow: clip (unlike hidden) keeps position: sticky working inside */
+.route { overflow-x: clip; }
+@media (max-width: 1000px) { .hero-visual::before { inset: -20px 0; } }
+@media (max-width: 640px) {
+  .seq { min-width: 0; }
+  .seq.wide { min-width: 600px; }
+  .seq-wrap:has(.seq.wide) { position: relative; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .seq-wrap:has(.seq.wide)::before { content: 'Swipe sideways to see every server ↔'; display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; position: sticky; left: 0; }
+}
+
+/* ---------- Keyboard-only hints become touch controls ---------- */
+.palette-cancel { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .palette-esc, .popover-note { display: none; }
+  .palette-cancel { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px 0 10px; border: none; background: none; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; }
+}
+/* iOS zooms into inputs under 16px on focus */
+@media (pointer: coarse) { input, select, textarea, .input, .search { font-size: max(16px, 1em); } }
+
+/* ---------- Learn first panel: keep "Start simulation" in reach while reading ---------- */
+@media (max-width: 640px) {
+  .primer.card { overflow: clip; }
+  .primer-start {
+    position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 5; margin: 0 -8px; padding: 10px 12px; gap: 6px 12px; border-radius: 18px; border: 1px solid var(--glass-border);
+    background: var(--pop-bg), var(--pop-tint); -webkit-backdrop-filter: var(--pop-blur); backdrop-filter: var(--pop-blur); box-shadow: var(--pop-rim), var(--pop-shadow);
+  }
+  .primer-start .btn { flex: 1 1 auto; justify-content: center; }
+  .primer-start .muted { flex-basis: 100%; text-align: center; font-size: 0.78rem; }
+}
+@media (max-width: 520px) { .primer-start { bottom: calc(80px + env(safe-area-inset-bottom)); } }
+/* The back-to-top button would sit on top of the sticky bars */
+@media (max-width: 640px) { body:has(.player.phone, .primer-start) .to-top { display: none; } }
+
+/* ---------- Landscape phones ---------- */
+@media (min-width: 521px) { .player.phone { justify-content: center; gap: 8px; } }
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Bytes open as a side panel so the map stays visible on the left */
+  .sheet { left: auto; width: min(520px, 62vw); height: calc(100svh - 8px); border-radius: 24px 0 0 0; border-right: none; padding-right: env(safe-area-inset-right); }
+  .sheet.tall { height: calc(100svh - 8px); }
+  @keyframes sheet-in { from { transform: translateX(100%); } }
+}
+@media (pointer: coarse) { .top-nav a { min-height: 44px; display: inline-flex; align-items: center; } }

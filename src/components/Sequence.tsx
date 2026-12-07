@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useMedia } from '../lib/useMedia';
 
 export interface SeqMessage {
   from: number;
@@ -22,17 +23,22 @@ export function Sequence({
   visible?: number;
   current?: number;
 }) {
-  const width = 640;
-  const pad = 70;
+  // Phones: a narrower canvas so the ladder fits the screen at a readable size instead of scrolling sideways.
+  // With more than three actors the labels would get too small, so those keep the wide canvas and scroll.
+  const phone = useMedia('(max-width: 640px)');
+  const fit = phone && actors.length <= 3;
+  const width = fit ? 380 : 640;
+  const pad = fit ? 58 : 70;
   const colGap = actors.length > 1 ? (width - pad * 2) / (actors.length - 1) : 0;
   const x = (i: number) => pad + i * colGap;
   const rowH = 44;
   const top = 46;
   const height = top + messages.length * rowH + 20;
+  const boxW = Math.min(116, actors.length > 1 ? colGap - 8 : 116);
 
   return (
     <svg
-      className="seq"
+      className={`seq${phone && !fit ? ' wide' : ''}`}
       viewBox={`0 0 ${width} ${height}`}
       role="img"
       aria-label={`Sequence diagram between ${actors.join(', ')}`}
@@ -44,7 +50,7 @@ export function Sequence({
       </defs>
       {actors.map((a, i) => (
         <g key={a}>
-          <rect x={x(i) - 58} y={6} width={116} height={28} rx={6} className="seq-actor" />
+          <rect x={x(i) - boxW / 2} y={6} width={boxW} height={28} rx={6} className="seq-actor" />
           <text x={x(i)} y={25} textAnchor="middle" className="seq-actor-text">
             {a}
           </text>

@@ -105,7 +105,8 @@ export function CommandPalette({ open, onClose, actions }: Props) {
           aria-activedescendant={results[cur] ? `pi-${results[cur].id}` : undefined}
           aria-label="Search"
         />
-        <kbd className="kbd">Esc</kbd>
+        <kbd className="kbd palette-esc">Esc</kbd>
+        <button type="button" className="palette-cancel" onClick={onClose}>Cancel</button>
       </div>
       <ul id="palette-list" className="palette-list" role="listbox" aria-label="Results">
         {results.map((r, idx) => {
