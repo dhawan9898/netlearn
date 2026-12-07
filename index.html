@@ -3,15 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#070b16" />
     <meta name="description" content="Learn computer networking in depth: interactive lessons, labs and quizzes from Ethernet to HTTPS." />
     <title>NetLearn · Learn networking in depth</title>
     <script>
       // Apply the saved theme before first paint to avoid a flash.
       try {
-        var t = localStorage.getItem('netlearn:theme');
-        if (!t) t = 'dark';
-        document.documentElement.dataset.theme = t;
+        var d = document.documentElement.dataset;
+        var t = localStorage.getItem('netlearn:theme') || 'dark';
+        if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        d.theme = t;
+        d.motion = localStorage.getItem('netlearn:motion') || 'system';
+        d.glass = localStorage.getItem('netlearn:glass') || 'clear';
       } catch (e) {}
     </script>
   </head>

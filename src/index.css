@@ -159,7 +159,7 @@ code { font-family: var(--mono); font-size: 0.9em; background: var(--surface-2);
   .page { padding: 24px 16px 64px; }
 }
 @media (max-width: 520px) { .top-nav { display: none; } .brand { margin-right: auto; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion='full']) * { transition: none !important; animation: none !important; } }
 
 /* Controls */
 .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: transform 0.12s, box-shadow 0.2s, background 0.2s; }
@@ -508,7 +508,7 @@ fieldset:disabled .quiz-opt { cursor: default; }
 .scenario-switch { display: inline-flex; padding: 4px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); flex-wrap: wrap; }
 .scenario-switch a { padding: 7px 12px; border-radius: 9px; text-decoration: none; color: var(--muted); font-size: 0.86rem; font-weight: 600; }
 .scenario-switch a.on { background: var(--accent-soft); color: var(--accent); }
-@media (prefers-reduced-motion: reduce) { .scene-link-active, .scene-node.on .scene-node-halo { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion='full']) :is(.scene-link-active, .scene-node.on .scene-node-halo) { animation: none; } }
 
 /* =====================================================================
    Liquid glass layer: translucent, blurred, layered surfaces with a
@@ -695,6 +695,6 @@ body { background: transparent; }
   .card, .scenario-card, .narration, .inspector, .pkt-list-wrap, .scene-wrap, .quiz, .lab-embed, .lab-full, .topbar, .sidebar { background: var(--surface-solid); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .blob, .route, .narration p, .narration h3 { animation: none !important; }
-  .hero-explorer { transform: none; }
+  :root:not([data-motion='full']) :is(.blob, .route, .narration p, .narration h3) { animation: none !important; }
+  :root:not([data-motion='full']) .hero-explorer { transform: none; }
 }

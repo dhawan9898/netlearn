@@ -4,6 +4,7 @@ import { NetworkScene } from './NetworkScene';
 import { PacketInspector } from './PacketInspector';
 import { LABEL_PROTO, protoVar } from './colors';
 import { scenarioById } from './scenarios';
+import { prefersReducedMotion } from '../lib/theme';
 
 const TRAVEL_MS = 1600;
 const DWELL_MS = 3200;
@@ -19,7 +20,7 @@ interface Props {
 
 export function Explorer({ scenarioId, startAt = 0, variant = 'full', autoplay }: Props) {
   const scenario = scenarioById(scenarioId)!;
-  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = typeof window !== 'undefined' && prefersReducedMotion();
   const [step, setStep] = useState(startAt);
   const [progress, setProgress] = useState(reduced ? 1 : 0);
   const [playing, setPlaying] = useState(autoplay ?? variant === 'hero');
