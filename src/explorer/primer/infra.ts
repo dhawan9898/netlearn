@@ -1,0 +1,252 @@
+// Explainers for routing, switching and data-centre scenarios.
+import type { Explainer } from './types';
+
+const rfc = (n: number, title: string) => ({ id: `RFC ${n}`, title, url: `https://www.rfc-editor.org/rfc/rfc${n}` });
+
+export const INFRA_EXPLAINERS: Explainer[] = [
+  {
+    scenarioId: 'routing',
+    name: 'OSPF and BGP',
+    what: 'Routers learn where to send packets from routing protocols. OSPF is an interior gateway protocol: routers inside one organisation discover neighbours with Hellos, share a map of every link, and each runs Dijkstra’s shortest-path algorithm. BGP is the exterior protocol of the Internet: separate networks (autonomous systems) tell each other which prefixes they can reach and through which path of ASes.',
+    why: 'Static routes cannot react when a link fails and do not scale past a handful of routers. OSPF converges quickly and picks the lowest-cost path inside a network. BGP lets tens of thousands of independent networks exchange reachability while each applies its own business policy.',
+    layer: {
+      osi: 'Layer 3 control plane (BGP is an application on TCP)',
+      stack: ['IPv4', 'TCP', 'BGP'],
+      note: 'OSPF runs directly in IP as protocol 89, multicast to 224.0.0.5. BGP runs over TCP port 179 between configured peers.',
+    },
+    fields: [
+      { name: 'OSPF router ID', size: '32 bits', meaning: 'Unique name for each router, written like an IP address.' },
+      { name: 'OSPF area ID', size: '32 bits', meaning: 'Area 0.0.0.0 is the backbone. Neighbours must agree on the area.' },
+      { name: 'Hello / dead interval', meaning: 'Defaults 10 s and 40 s on Ethernet. A neighbour that stays silent for the dead interval is declared down. They must match on both ends.' },
+      { name: 'Hello neighbor list', meaning: 'The router IDs this router has heard from. Seeing yourself in a neighbour’s list means two-way communication.' },
+      { name: 'BGP marker, length, type', size: '16 + 2 + 1 bytes', meaning: 'Every BGP message starts with 16 bytes of 0xFF. Types: 1 OPEN, 2 UPDATE, 3 NOTIFICATION, 4 KEEPALIVE.' },
+      { name: 'BGP OPEN', meaning: 'Version 4, My AS, hold time, BGP identifier and capabilities such as 4-byte AS numbers and multiprotocol support.' },
+      { name: 'BGP UPDATE', meaning: 'Withdrawn routes, path attributes (ORIGIN, AS_PATH, NEXT_HOP, and optionally LOCAL_PREF, MED, communities) and the prefixes (NLRI) they apply to.' },
+    ],
+    steps: [
+      { title: 'OSPF Hellos', detail: 'R3 multicasts a Hello. R1 hears it and lists R3 in its own Hello. When each sees itself listed, they are two-way neighbours.' },
+      { title: 'Build the map', detail: 'Neighbours exchange their link-state databases (see the adjacency scenario) and flood LSAs so every router in the area has the same map.' },
+      { title: 'Shortest paths', detail: 'Each router runs SPF over the map and installs the lowest-cost route to every prefix.' },
+      { title: 'BGP session', detail: 'R1 and R2 open a TCP connection to port 179 and exchange OPEN messages with their AS numbers. A KEEPALIVE confirms each OPEN, and the session is Established.' },
+      { title: 'Announce prefixes', detail: 'Each side sends UPDATEs for the prefixes it originates, with its AS prepended to AS_PATH. Routes are kept until withdrawn or the session drops.' },
+    ],
+    watch: [
+      'R1’s Hello lists R3’s router ID, completing the two-way check.',
+      'The BGP OPENs carry different AS numbers: this is external BGP between two networks.',
+      'Each UPDATE’s AS_PATH holds just the sender’s AS, because it originated the prefix.',
+    ],
+    pitfalls: [
+      'OSPF neighbours stick in Init or ExStart when timers, area, subnet mask, authentication or MTU do not match.',
+      'BGP trusts what peers announce. Without filters and RPKI origin validation, a typo can hijack or leak someone else’s prefixes.',
+      'A BGP session down for the hold time (often 90 or 180 s) withdraws every route learned from it.',
+    ],
+    realWorld: [
+      'Enterprises and ISPs run OSPF or IS-IS inside, and BGP at their edges and in large data centres.',
+      'The global Internet routing table carries roughly a million IPv4 prefixes, all learned through BGP.',
+    ],
+    specs: [rfc(2328, 'OSPF Version 2'), rfc(4271, 'A Border Gateway Protocol 4 (BGP-4)'), rfc(6811, 'BGP Prefix Origin Validation')],
+  },
+  {
+    scenarioId: 'ospf-adjacency',
+    name: 'OSPF adjacency and database exchange',
+    what: 'Once two OSPF routers see each other in Hellos, they synchronise their link-state databases before they are fully adjacent. They elect a master to drive the exchange, describe their databases with Database Description (DBD) packets, request anything they are missing, receive it in Link State Updates, and acknowledge every LSA.',
+    why: 'OSPF only works if every router in an area has an identical map. This exchange guarantees a new neighbour catches up completely and reliably, even though OSPF runs directly over IP with no TCP underneath.',
+    layer: {
+      osi: 'Layer 3 control plane',
+      stack: ['IPv4', 'OSPF'],
+      note: 'IP protocol 89. Exchange packets here are unicast between neighbours; acknowledgments and floods use 224.0.0.5.',
+    },
+    fields: [
+      { name: 'Packet type', size: '8 bits', meaning: '1 Hello, 2 Database Description, 3 Link State Request, 4 Link State Update, 5 Link State Acknowledgment.' },
+      { name: 'DBD flags I / M / MS', meaning: 'Init (first DBD), More (more DBDs follow), Master/Slave (this sender is master).' },
+      { name: 'DD sequence number', size: '32 bits', meaning: 'Set by the master and echoed by the slave, so each DBD is acknowledged by the next one.' },
+      { name: 'Interface MTU', size: '16 bits', meaning: 'In DBDs. A mismatch stops the adjacency in ExStart or Exchange.' },
+      { name: 'LSA header', size: '20 bytes', meaning: 'LS age, LS type (1 Router, 2 Network, 3 Summary, 5 External), link state ID, advertising router, sequence number and checksum. Enough to tell which copy is newer.' },
+      { name: 'LS sequence number', size: '32 bits', meaning: 'Starts at 0x80000001 and increments each time the LSA changes. Higher is newer.' },
+    ],
+    steps: [
+      { title: 'ExStart', detail: 'Both routers send an empty DBD with I, M and MS set, each claiming to be master with its own sequence number.' },
+      { title: 'Master election', detail: 'The router with the higher router ID wins. Here R2 (10.255.0.2) is master and R1 adopts its sequence number as slave.' },
+      { title: 'Exchange', detail: 'Each sends DBDs listing the LSA headers in its database. The slave echoes the master’s sequence numbers.' },
+      { title: 'Loading', detail: 'R1 sees an LSA it lacks (R2’s Router-LSA) and asks for it with a Link State Request.' },
+      { title: 'Update and acknowledge', detail: 'R2 sends the full LSA in a Link State Update. R1 installs it, acknowledges it, and the neighbour reaches Full.' },
+      { title: 'Run SPF', detail: 'With a complete database, each router recalculates its shortest-path tree and updates its routing table.' },
+    ],
+    watch: [
+      'Both first DBDs claim MS; only one keeps it.',
+      'R1’s DBD reuses R2’s sequence number 4321 instead of its own 8017.',
+      'The LSA requested, updated and acknowledged is the same Router-LSA from 10.255.0.2.',
+    ],
+    pitfalls: [
+      'MTU mismatch is the classic cause of neighbours stuck in ExStart or Exchange.',
+      'Duplicate router IDs cause flapping and strange routes; set them explicitly.',
+      'On broadcast segments only the DR and BDR become Full with everyone; other pairs stay at 2-Way, which is normal.',
+    ],
+    realWorld: [
+      'The same exchange happens after every reboot and whenever a link between routers comes up.',
+      'OSPFv3 for IPv6 uses the same state machine and packet types.',
+    ],
+    specs: [rfc(2328, 'OSPF Version 2 (sections 10.6 to 10.10)')],
+  },
+  {
+    scenarioId: 'mpls',
+    name: 'MPLS and L3VPN',
+    what: 'MPLS forwards packets on short labels instead of looking up IP addresses. A provider edge (PE) router pushes a label stack onto a customer packet; core (P) routers swap or pop the outer label to move it across the network; the far PE pops the inner label, which tells it which customer the packet belongs to. That is how one provider network carries many private customer networks, even with overlapping addresses.',
+    why: 'Providers want to carry traffic for many customers over one shared core, keep them isolated, and engineer paths independently of IP routing. Labels give them a simple, fast forwarding layer and a clean way to tag traffic per customer VPN.',
+    layer: {
+      osi: '"Layer 2.5": between Ethernet and IP',
+      stack: ['Ethernet', 'MPLS', 'MPLS', 'IPv4', 'ICMP'],
+      note: 'EtherType 0x8847. Each label entry is 4 bytes. The core never needs the customer’s routes, only the labels.',
+    },
+    fields: [
+      { name: 'Label', size: '20 bits', meaning: 'Locally significant: each router assigns its own labels and advertises them to neighbours with LDP, RSVP-TE, segment routing or BGP.' },
+      { name: 'Traffic class', size: '3 bits', meaning: 'Quality of service marking (formerly called EXP).' },
+      { name: 'Bottom of stack (S)', size: '1 bit', meaning: '1 on the last label, meaning an IP packet follows.' },
+      { name: 'TTL', size: '8 bits', meaning: 'Decremented at every label hop, so loops still die. Usually copied from the IP TTL at ingress.' },
+      { name: 'Reserved labels', meaning: '0 to 15 are special. Label 3 (implicit null) asks the upstream router to pop the label: penultimate hop popping.' },
+    ],
+    steps: [
+      { title: 'Customer packet arrives', detail: 'The branch router (CE) sends an ordinary IP packet to PE1. PE1 looks it up in that customer’s VRF, a private routing table.' },
+      { title: 'Push two labels', detail: 'PE1 pushes an inner VPN label (learned from PE2 through MP-BGP) and an outer transport label (to reach PE2 through the core).' },
+      { title: 'Label switching', detail: 'The P router looks only at the outer label. Because PE2 advertised implicit null, P pops it (penultimate hop popping) and forwards the packet.' },
+      { title: 'Deliver to the right VRF', detail: 'PE2 sees the VPN label, pops it, and routes the IP packet in that customer’s VRF towards the site.' },
+      { title: 'The reply', detail: 'The return trip uses a different set of labels, because labels are per direction and per router.' },
+    ],
+    watch: [
+      'Two label entries after the Ethernet header; only the second has S set.',
+      'After the P router only the VPN label remains.',
+      'The ping arrives with TTL 61: PE1, P and PE2 each decremented it once, because the TTL was copied into the label and back out.',
+    ],
+    pitfalls: [
+      'Every label adds 4 bytes; core links need a larger MTU or customer packets get fragmented or dropped.',
+      'If LDP is not up when the IGP starts using a link, traffic can be blackholed. LDP-IGP synchronisation prevents this.',
+      'Providers often disable TTL propagation, so customers’ traceroutes do not show the core.',
+    ],
+    realWorld: [
+      'Most enterprise WAN services sold by carriers are MPLS L3VPNs.',
+      'Segment routing (SR-MPLS) is replacing LDP and RSVP-TE by carrying labels in the IGP itself.',
+    ],
+    specs: [rfc(3031, 'Multiprotocol Label Switching Architecture'), rfc(3032, 'MPLS Label Stack Encoding'), rfc(4364, 'BGP/MPLS IP Virtual Private Networks')],
+  },
+  {
+    scenarioId: 'stp-vlan',
+    name: 'Spanning tree and 802.1Q VLANs',
+    what: 'VLANs split one physical switched network into separate broadcast domains; between switches, a trunk link carries several VLANs by adding a 4-byte 802.1Q tag to each frame. Spanning Tree Protocol (STP) keeps a redundant switched network loop-free by electing a root bridge and blocking just enough ports to turn the topology into a tree.',
+    why: 'Ethernet frames have no TTL. With a loop, a single broadcast circulates forever and multiplies until the network melts down (a broadcast storm). Redundant links are still wanted for resilience, so STP blocks them until they are needed. VLANs keep departments, guests and devices apart without separate hardware.',
+    layer: {
+      osi: 'Layer 2 (data link)',
+      stack: ['Ethernet', '802.1Q', 'ARP'],
+      note: 'STP BPDUs use IEEE 802.3 with an LLC header (DSAP/SSAP 0x42) to multicast 01:80:c2:00:00:00. The 802.1Q tag sits between the source MAC and the EtherType.',
+    },
+    fields: [
+      { name: 'TPID', size: '16 bits', meaning: '0x8100 in the position where the EtherType would be, meaning "a VLAN tag follows".' },
+      { name: 'PCP / DEI', size: '3 + 1 bits', meaning: 'Priority for quality of service, and drop eligibility.' },
+      { name: 'VLAN ID', size: '12 bits', meaning: '1 to 4094 usable. The VLAN this frame belongs to.' },
+      { name: 'Root bridge ID', size: '64 bits', meaning: 'Priority (default 32768, set in steps of 4096) plus MAC address. The lowest ID becomes root.' },
+      { name: 'Root path cost', size: '32 bits', meaning: 'Sum of port costs to reach the root. With the classic short costs, 1 Gb/s = 4 and 10 Gb/s = 2.' },
+      { name: 'BPDU flags and timers', meaning: 'Topology Change and TC Acknowledgment flags; hello 2 s, max age 20 s, forward delay 15 s.' },
+    ],
+    steps: [
+      { title: 'Elect the root', detail: 'Every switch starts by claiming to be root. Hearing a better (lower) bridge ID, it stops and relays the root’s BPDUs instead.' },
+      { title: 'Choose port roles', detail: 'Each switch picks its root port (lowest cost to the root). Each segment gets one designated port. Every remaining port blocks.' },
+      { title: 'Forward with tags', detail: 'PC A’s ARP broadcast enters an access port in VLAN 10 untagged. The switch tags it with VLAN 10 on the trunk, and the far switch strips the tag before delivering it on VLAN 10 access ports only.' },
+      { title: 'Topology change', detail: 'When a link fails, a switch sends a Topology Change Notification toward the root. The root sets the TC flag in its BPDUs, and every switch ages out its MAC table quickly so frames find the new path.' },
+      { title: 'Reconverge', detail: 'A previously blocked port moves through listening and learning to forwarding. Classic STP takes 30 to 50 seconds; RSTP does it in about a second.' },
+    ],
+    watch: [
+      'SW2’s relayed BPDU still names the same root, but with root path cost 4.',
+      'The same ARP request appears untagged, then tagged with VLAN 10, then untagged again.',
+      'The TCN BPDU is tiny: just a type, with no root information.',
+    ],
+    pitfalls: [
+      'Leave priorities at default and the switch with the lowest MAC, often the oldest, becomes root. Set the root on purpose.',
+      'A native VLAN mismatch between two trunk ends leaks traffic between VLANs.',
+      'Enable PortFast and BPDU Guard on edge ports, or every PC boot waits 30 seconds and a rogue switch can take over as root.',
+    ],
+    realWorld: [
+      'Most networks run Rapid STP or per-VLAN variants; many data centres avoid STP entirely with routed or EVPN fabrics.',
+      'Wi-Fi SSIDs are usually mapped to VLANs on the wired side.',
+    ],
+    specs: [{ id: 'IEEE 802.1Q', title: 'Bridges and Bridged Networks (VLAN tagging and spanning tree, which absorbed 802.1D)', url: 'https://1.ieee802.org/maintenance/802-1q-2022-rev/' }],
+  },
+  {
+    scenarioId: 'vxlan',
+    name: 'VXLAN overlays',
+    what: 'VXLAN stretches a layer-2 segment over a routed layer-3 network. A VXLAN tunnel endpoint (VTEP), usually the leaf switch or the hypervisor, takes the whole Ethernet frame from a VM, adds an 8-byte VXLAN header with a 24-bit network identifier (VNI), and sends it in UDP to the VTEP behind which the destination lives.',
+    why: 'Data centres want routed, ECMP-friendly fabrics without spanning tree, yet VMs need to move between racks and keep their addresses. Classic VLANs also stop at 4094. VXLAN gives about 16 million isolated segments that ride over any IP network.',
+    layer: {
+      osi: 'Layer 2 carried over layer 4',
+      stack: ['Ethernet', 'IPv4', 'UDP', 'VXLAN', 'Ethernet (inner)', 'ARP'],
+      note: 'UDP destination port 4789. The outer addresses belong to the VTEPs; the inner frame is the VM’s, untouched.',
+    },
+    fields: [
+      { name: 'Flags', size: '8 bits', meaning: 'The I flag (0x08) says the VNI is valid. The rest are reserved.' },
+      { name: 'VNI', size: '24 bits', meaning: 'Which virtual network this frame belongs to, like a VLAN ID with 16 million values.' },
+      { name: 'Outer UDP source port', size: '16 bits', meaning: 'A hash of the inner headers, so different flows take different equal-cost paths through the fabric.' },
+      { name: 'Outer UDP checksum', meaning: 'Usually zero over IPv4: the inner frame already has its own checks.' },
+      { name: 'Outer IP addresses', meaning: 'Source and destination VTEP loopbacks. The fabric routes on these alone.' },
+    ],
+    steps: [
+      { title: 'VM sends a frame', detail: 'VM A broadcasts an ARP request for VM B, exactly as on any LAN.' },
+      { title: 'Encapsulate', detail: 'Leaf 1 maps the VM’s port to VNI 5010, adds VXLAN, UDP, IP and Ethernet headers, and sends it to the other VTEPs in that VNI (by multicast or a replication list).' },
+      { title: 'Decapsulate', detail: 'Leaf 2 strips the outer headers, learns that VM A’s MAC lives behind Leaf 1, and delivers the original frame to VM B.' },
+      { title: 'Unicast reply', detail: 'VM B’s ARP reply goes back as unicast VXLAN directly to Leaf 1.' },
+      { title: 'Normal traffic', detail: 'Pings and everything else flow encapsulated. The fabric only ever routes between VTEP addresses.' },
+    ],
+    watch: [
+      'Two full Ethernet headers in one packet: outer (between leaves) and inner (between VMs).',
+      'The inner frame is unchanged by the trip: compare step 1 and step 3.',
+      'The request and reply use different outer UDP source ports because their inner headers hash differently.',
+    ],
+    pitfalls: [
+      'VXLAN adds 50 bytes over IPv4. Raise the fabric MTU (often to 9000) or inner packets get dropped.',
+      'Flood-and-learn with multicast scales poorly; production fabrics use BGP EVPN to distribute MAC and IP routes.',
+      'VXLAN itself has no encryption or authentication.',
+    ],
+    realWorld: [
+      'Standard in data-centre leaf-spine fabrics and in virtual networking (VMware NSX, Linux bridges, Kubernetes CNIs).',
+      'Geneve is a newer, extensible alternative with the same idea.',
+    ],
+    specs: [rfc(7348, 'Virtual eXtensible Local Area Network (VXLAN)'), rfc(8365, 'A Network Virtualization Overlay Solution Using EVPN')],
+  },
+  {
+    scenarioId: 'link-mgmt',
+    name: 'LLDP and LACP',
+    what: 'LLDP lets each device announce who it is (name, port, capabilities, management address) to whatever is directly connected. LACP lets two switches bundle several physical links into one logical link, agreeing which ports belong together and when each may carry traffic.',
+    why: 'LLDP turns "what is on the other end of this cable?" into a command instead of a trip to the rack. LACP gives more bandwidth and survives a cable failure, while protecting against miswiring that would otherwise create loops or blackholes.',
+    layer: {
+      osi: 'Layer 2 (data link)',
+      stack: ['Ethernet', 'LLDP'],
+      note: 'LLDP uses EtherType 0x88CC to 01:80:c2:00:00:0e. LACP is a Slow Protocol: EtherType 0x8809, subtype 1, to 01:80:c2:00:00:02. Neither is forwarded by switches.',
+    },
+    fields: [
+      { name: 'LLDP TLV header', size: '7 + 9 bits', meaning: 'Type and length. Mandatory TLVs: Chassis ID (1), Port ID (2), TTL (3), End (0). Optional ones add system name, description, capabilities and management address.' },
+      { name: 'LLDP TTL', size: '16 bits', meaning: 'How long the neighbour should keep this information. Commonly 120 s with announcements every 30 s.' },
+      { name: 'LACP actor / partner', meaning: 'Each side sends its own information (actor) and what it has learned about the other (partner).' },
+      { name: 'System ID and key', meaning: 'System priority plus MAC identifies the switch; the key groups ports that may aggregate together.' },
+      { name: 'Port state bits', size: '8 bits', meaning: 'Activity, Timeout, Aggregation, Synchronization, Collecting, Distributing, Defaulted, Expired.' },
+    ],
+    steps: [
+      { title: 'LLDP announcements', detail: 'Each switch sends an LLDP frame out of every port with its name and port ID. Neighbours store it for the TTL. There is no reply and no negotiation.' },
+      { title: 'LACP proposal', detail: 'dist-sw1, in active mode, sends LACPDUs. It has not heard from a partner yet, so it reports Defaulted.' },
+      { title: 'Partner answers', detail: 'access-sw2 replies with its own actor information and echoes what it learned. Matching keys and system IDs mean these links can bundle: it sets Synchronization.' },
+      { title: 'Collecting and distributing', detail: 'Each side, once in sync, begins accepting (Collecting) and then sending (Distributing) traffic on the link.' },
+      { title: 'Forwarding', detail: 'The bundle acts as one port. Each flow is hashed onto one member link, so a single flow never exceeds one link’s speed.' },
+    ],
+    watch: [
+      'The LLDP frames carry TTL 120 and the sender’s port name.',
+      'The Defaulted flag in the first LACPDU disappears once a partner is heard.',
+      'Collecting and Distributing are the last bits to come on.',
+    ],
+    pitfalls: [
+      'A bundle configured statically on one end and with LACP on the other may forward on links the other side has not agreed to, causing loops or loss.',
+      'Members must match speed and duplex, or they are suspended.',
+      'LLDP reveals model, software version and management addresses; disable it on ports facing untrusted networks.',
+    ],
+    realWorld: [
+      'IP phones use LLDP-MED to learn their voice VLAN and power needs.',
+      'Servers bond two NICs with LACP to a pair of switches running MLAG for redundancy.',
+    ],
+    specs: [{ id: 'IEEE 802.1AB', title: 'Station and Media Access Control Connectivity Discovery (LLDP)', url: 'https://1.ieee802.org/maintenance/p802-1ab-2016-revision-station-and-media-access-control-connectivity-discovery/' }, { id: 'IEEE 802.1AX', title: 'Link Aggregation (LACP, formerly 802.3ad)', url: 'https://1.ieee802.org/tsn/802-1ax-rev/' }],
+  },
+];
