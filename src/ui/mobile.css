@@ -123,7 +123,8 @@ button, a, [role='tab'], summary { -webkit-tap-highlight-color: transparent; }
 /* ---------- Touch targets (44px) ---------- */
 @media (pointer: coarse) {
   .scenario-switch a, .fchip { min-height: 44px; display: inline-flex; align-items: center; }
-  .seg button { min-height: 42px; }
+  .seg button { min-height: 44px; }
+  .crumbs a { display: inline-block; padding: 8px 0; }
   .btn, .btn.small, .chip, .input, select { min-height: 44px; }
   .icon-btn { width: 44px; height: 44px; }
   .tabbar a, .tabbar button { min-height: 48px; }
